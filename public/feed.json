@@ -1,0 +1,772 @@
+{
+  "schemaVersion": 1,
+  "editions": [
+    {
+      "date": "2026-12-02",
+      "items": [
+        {
+          "kind": "technical_update",
+          "topic": "算子代码生成",
+          "topicPath": [
+            {
+              "id": "compiler",
+              "label": "编译器"
+            },
+            {
+              "id": "compiler/codegen",
+              "label": "算子代码生成"
+            }
+          ],
+          "section": "new",
+          "title": "XLA 为 Triton 和 XTile 接入整数移位",
+          "digest": "XLA 为 Triton／XTile 分块代码生成补齐整数左移、逻辑右移和算术右移。StableHLO lowering 保留超出位宽时清零或符号填充的语义，覆盖支持的整型，4 位整数和谓词类型除外。PR 提供 lowering 检查，未报告吞吐变化。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-12-01T10:15:06.000Z"
+          },
+          "authors": [],
+          "organizations": [],
+          "projects": [
+            "OpenXLA"
+          ],
+          "sources": [
+            {
+              "label": "openxla/xla · PR 53988",
+              "url": "https://github.com/openxla/xla/pull/53988"
+            }
+          ]
+        },
+        {
+          "kind": "technical_update",
+          "topic": "MLIR 与 Dialect",
+          "topicPath": [
+            {
+              "id": "compiler",
+              "label": "编译器"
+            },
+            {
+              "id": "compiler/mlir",
+              "label": "MLIR 与 Dialect"
+            }
+          ],
+          "section": "new",
+          "title": "MLIR TOSA 以 FP32 累加 BF16 卷积和归约",
+          "digest": "TOSA 将 BF16 卷积、深度卷积和矩阵乘的累加提升到 FP32，并把归约和的做法扩展到归约乘积，最终按测试检查转换回 BF16。PR 提供转换测试，未量化模型精度或运行性能变化。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-12-01T16:26:16.000Z"
+          },
+          "authors": [],
+          "organizations": [],
+          "projects": [
+            "LLVM / MLIR"
+          ],
+          "sources": [
+            {
+              "label": "llvm/llvm-project · PR 243419",
+              "url": "https://github.com/llvm/llvm-project/pull/243419"
+            }
+          ]
+        },
+        {
+          "kind": "paper",
+          "topic": "编译正确性验证",
+          "topicPath": [
+            {
+              "id": "compiler",
+              "label": "编译器"
+            },
+            {
+              "id": "compiler/verification",
+              "label": "编译正确性验证"
+            }
+          ],
+          "section": "recent",
+          "title": "Teal 用机器方言复用张量内核编译和静态验证",
+          "digest": "11 月 30 日首投，本期近期补充。ETH Zürich 的 Shriram Chandran 等提出 Teal，将目标的指令、存储层次与同步协议编成机器方言，和内核调度一起导出地址、布局及依赖，并检查生成代码是否符合已验证调度。作者报告所测稠密 GEMM 在 MI350X 达 hipBLASLt 吞吐的 93%–100%，在 B200 达 cuBLASLt 的 93%–98%。这是作者的算子基准，验证范围是调度及其约束，完整算子功能等价仍是后续方向。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-11-30T12:44:11.000Z"
+          },
+          "authors": [
+            "Shriram Chandran",
+            "Alexandru Calotoiu",
+            "Marcin Copik",
+            "Torsten Hoefler"
+          ],
+          "organizations": [
+            "ETH Zürich"
+          ],
+          "projects": [],
+          "sources": [
+            {
+              "label": "arXiv · 2611.41077v1",
+              "url": "https://arxiv.org/abs/2611.41077v1"
+            }
+          ]
+        },
+        {
+          "kind": "technical_update",
+          "topic": "推理运行时",
+          "topicPath": [
+            {
+              "id": "runtime",
+              "label": "推理运行时"
+            }
+          ],
+          "section": "new",
+          "title": "SGLang 合入 Step-5-Preview 分区稀疏注意力内核",
+          "digest": "SGLang 新增 Step-5-Preview 的 Triton 索引和稀疏 GQA 内核。索引将每 8 个 token 压成一个 FP8 区间键，每次查询保留得分最高的 512 个已完成区间及自身区间，再对选中区间的 token 运行 GQA。索引选择使用 SM90／SM100 的 DeepSelect 内核，PR 提供 PyTorch 参考比对，模型接入由关联提交处理。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-12-01T15:04:58.000Z"
+          },
+          "authors": [],
+          "organizations": [],
+          "projects": [
+            "SGLang"
+          ],
+          "sources": [
+            {
+              "label": "sgl-project/sglang · PR 54038",
+              "url": "https://github.com/sgl-project/sglang/pull/54038"
+            }
+          ]
+        },
+        {
+          "kind": "technical_update",
+          "topic": "服务与调度",
+          "topicPath": [
+            {
+              "id": "runtime",
+              "label": "推理运行时"
+            },
+            {
+              "id": "runtime/serving",
+              "label": "服务与调度"
+            }
+          ],
+          "section": "new",
+          "title": "TensorRT-LLM 为主机与磁盘的冷 KV 页加入 TurboQuant",
+          "digest": "TensorRT-LLM 为主机与磁盘层新增可选的 TurboQuant 冷页压缩原型，提供 2 至 4 位配置，含半位档和独立的异常通道缩放。GPU 活跃 KV 缓存维持原运行时类型，冷页默认仍用 NVFP4。PR 给出 GB300 测试记录，未提供可据此泛化的端到端延迟或精度收益。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-12-01T10:33:47.000Z"
+          },
+          "authors": [],
+          "organizations": [],
+          "projects": [
+            "TensorRT-LLM"
+          ],
+          "sources": [
+            {
+              "label": "NVIDIA/TensorRT-LLM · PR 22095",
+              "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22095"
+            }
+          ]
+        },
+        {
+          "kind": "technical_update",
+          "topic": "服务与调度",
+          "topicPath": [
+            {
+              "id": "runtime",
+              "label": "推理运行时"
+            },
+            {
+              "id": "runtime/serving",
+              "label": "服务与调度"
+            }
+          ],
+          "section": "new",
+          "title": "Amazon Ergo 首发即获 SGLang 和 vLLM 部署支持",
+          "digest": "北京时间 12 月 2 日 02:20:48，SGLang 项目账号发布 Amazon Ergo 部署和评测资料。Ergo 为 1.1 万亿总参数、每 token 激活 550 亿参数的 MoE，支持 100 万 token 上下文。vLLM 项目也给出 H200、B300、GB200 和 GB300 配置，并以独立的草稿模型缓存运行 DSpark。各项目发布了自己的实验结果，部署配置和负载需按各自文档核对。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-12-01T18:20:48.000Z"
+          },
+          "authors": [],
+          "organizations": [],
+          "projects": [
+            "SGLang",
+            "vLLM"
+          ],
+          "sources": [
+            {
+              "label": "vllm-project/vllm · PR 71113",
+              "url": "https://github.com/vllm-project/vllm/pull/71113"
+            },
+            {
+              "label": "X · @sgl_project",
+              "url": "https://x.com/sgl_project/status/2127830289833680907"
+            },
+            {
+              "label": "X · @vllm_project",
+              "url": "https://x.com/vllm_project/status/2127847623948439921"
+            },
+            {
+              "label": "X · @vllm_project",
+              "url": "https://x.com/vllm_project/status/2127911588242002049"
+            },
+            {
+              "label": "X · @vllm_project",
+              "url": "https://x.com/vllm_project/status/2127911601001148498"
+            }
+          ]
+        },
+        {
+          "kind": "technical_update",
+          "topic": "推理运行时",
+          "topicPath": [
+            {
+              "id": "runtime",
+              "label": "推理运行时"
+            }
+          ],
+          "section": "new",
+          "title": "FlashInfer 为稀疏 MLA 加入批次无关执行",
+          "digest": "FlashInfer 为 SM100、SM103 和 SM107 的稀疏 MLA 增加可选的批次无关调度，覆盖 GLM-5.3 和 GLM-5.3-Flash 的两种维度以及 FP8、BF16 路径。该选项同时接入 prefill 与 decode API，使用固定内核调度，训练路径只覆盖前向。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-12-01T23:09:09.000Z"
+          },
+          "authors": [],
+          "organizations": [],
+          "projects": [
+            "FlashInfer"
+          ],
+          "sources": [
+            {
+              "label": "flashinfer-ai/flashinfer · PR 9666",
+              "url": "https://github.com/flashinfer-ai/flashinfer/pull/9666"
+            }
+          ]
+        },
+        {
+          "kind": "paper",
+          "topic": "MLIR 与 Dialect",
+          "topicPath": [
+            {
+              "id": "compiler",
+              "label": "编译器"
+            },
+            {
+              "id": "compiler/mlir",
+              "label": "MLIR 与 Dialect"
+            }
+          ],
+          "section": "recent",
+          "title": "te-comp 用 MLIR 为微控制器生成独立 C 推理代码",
+          "digest": "te-comp 将 TFLite 或 safetensors 模型编译为专用于该模型的 C 源码，包含内核、权重数组、内存布局和 RTOS 接口。作者报告，10 个 MCUNet CNN 基准相对 TinyEngine 平均少用 38% SRAM 和 15% Flash。另在 160 MHz Cortex-M7 上用权重量化、低精度 KV 缓存和词表裁剪运行 830 万参数 GPT-Neo，约 1 token/s。两组实验衡量的工作负载不同。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-10-31T00:17:50.000Z"
+          },
+          "authors": [
+            "Van Chan Ngo"
+          ],
+          "organizations": [
+            "TeComp AI"
+          ],
+          "projects": [],
+          "sources": [
+            {
+              "label": "arXiv · 2611.03710v1",
+              "url": "https://arxiv.org/abs/2611.03710v1"
+            }
+          ]
+        },
+        {
+          "kind": "paper",
+          "topic": "MLIR 与 Dialect",
+          "topicPath": [
+            {
+              "id": "compiler",
+              "label": "编译器"
+            },
+            {
+              "id": "compiler/mlir",
+              "label": "MLIR 与 Dialect"
+            }
+          ],
+          "section": "recent",
+          "title": "MLIR-MRacle 用内存模型测试并发 lowering",
+          "digest": "MLIR-MRacle 按目标内存模型构造变换，对原程序和变体反复执行，比较可观察结果的集合或分布。爱丁堡大学团队在 Armv8 的四种配置中运行超过 14.5 万次试验，发现一个后来在上游修复的 OpenMP 方言验证器问题。统计判定依赖采样和用例覆盖。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-11-18T17:44:03.000Z"
+          },
+          "authors": [
+            "Aaron Gabayoyo",
+            "Aidan Dakhama",
+            "Ajitha Rajan"
+          ],
+          "organizations": [
+            "University of Edinburgh"
+          ],
+          "projects": [],
+          "sources": [
+            {
+              "label": "arXiv · 2611.24804v1",
+              "url": "https://arxiv.org/abs/2611.24804v1"
+            }
+          ]
+        },
+        {
+          "kind": "paper",
+          "topic": "调度与流水",
+          "topicPath": [
+            {
+              "id": "compiler",
+              "label": "编译器"
+            },
+            {
+              "id": "compiler/scheduling",
+              "label": "调度与流水"
+            }
+          ],
+          "section": "recent",
+          "title": "TauLang 联合求解加速器张量放置与周期调度",
+          "digest": "TauLang 用带显式时间的 TauIR 验证时序关系，再以整数线性规划联合搜索张量放置和指令发射周期。在类 Groq TSP 的周期精确模型上，作者报告 10 个内核相对先放置后调度的流程延迟加速 1.40×。实测平台是模型。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-11-09T03:35:31.000Z"
+          },
+          "authors": [
+            "Xuxiao Yang",
+            "Junchi Wu",
+            "Yuqi Peng",
+            "Feiyang Wu",
+            "Zhuoran Li",
+            "Wei Kong",
+            "Shuo Tao",
+            "Dongyi Fan",
+            "Yiming Zhang",
+            "Keqin Luo",
+            "Xingrui Gao",
+            "Hao Zhang",
+            "Xuehai Qian",
+            "Youwei Zhuo"
+          ],
+          "organizations": [
+            "Peking University",
+            "Tsinghua University"
+          ],
+          "projects": [],
+          "sources": [
+            {
+              "label": "arXiv · 2611.06079v3",
+              "url": "https://arxiv.org/abs/2611.06079v3"
+            }
+          ]
+        },
+        {
+          "kind": "paper",
+          "topic": "图编译与融合",
+          "topicPath": [
+            {
+              "id": "compiler",
+              "label": "编译器"
+            },
+            {
+              "id": "compiler/graph",
+              "label": "图编译与融合"
+            }
+          ],
+          "section": "recent",
+          "title": "Mirage 图级超优化迁移到昇腾 910B3",
+          "digest": "作者通过 Triton 编译栈把 Mirage 的张量图超优化移植到昇腾 910B3，在矩阵乘、注意力和融合算子上比较可用参考实现。部分融合负载报告最高 87.0% 性能提升，其他形状出现明显回退，暴露出张量分区、执行资源建模和后端 lowering 的移植成本。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-11-17T14:25:11.000Z"
+          },
+          "authors": [
+            "Weronika Hryniewska-Guzik",
+            "Mateusz Comblik",
+            "Daniel Murawski",
+            "Jakub Schmiegel",
+            "Maciej Świetlik",
+            "Maciej Kokociński",
+            "Tadeusz Kobus"
+          ],
+          "organizations": [
+            "Huawei Technologies"
+          ],
+          "projects": [],
+          "sources": [
+            {
+              "label": "arXiv · 2611.22844v1",
+              "url": "https://arxiv.org/abs/2611.22844v1"
+            }
+          ]
+        },
+        {
+          "kind": "paper",
+          "topic": "调度与流水",
+          "topicPath": [
+            {
+              "id": "compiler",
+              "label": "编译器"
+            },
+            {
+              "id": "compiler/scheduling",
+              "label": "调度与流水"
+            }
+          ],
+          "section": "recent",
+          "title": "LLVM 在 RISC-V 上的 BF16 和 FP16 自动向量化落入标量回退",
+          "digest": "作者以乘加循环比较 LLVM 的 RVV 自动向量化。在基础 rv64gcv 目标上，BF16 和 FP16 出现标量化，FP16 还会逐元素调用软件转换。QEMU 用户态下，与启用相应目标扩展的版本相比，动态指令数分别是 17.0 倍和 75.9 倍。这个指标衡量指令数，实际硬件延迟仍待验证。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-11-04T04:07:17.000Z"
+          },
+          "authors": [
+            "Vaishnavi Kouru",
+            "Robert Chun"
+          ],
+          "organizations": [
+            "San Jose State University"
+          ],
+          "projects": [],
+          "sources": [
+            {
+              "label": "arXiv · 2611.03917v2",
+              "url": "https://arxiv.org/abs/2611.03917v2"
+            }
+          ]
+        },
+        {
+          "kind": "paper",
+          "topic": "编译器",
+          "topicPath": [
+            {
+              "id": "compiler",
+              "label": "编译器"
+            }
+          ],
+          "section": "recent",
+          "title": "ODeSSy 用 SMT 消除 LLVM 中可证明冗余的安全检查",
+          "digest": "ODeSSy 用 SMT 合并 LLVM 多项分析的事实，证明某些安全检查不可达，或为循环生成条件守卫，使满足条件的路径跳过检查。作者报告 Julia GEMM 在其基准上加速 3.78×，并用 Swift、Julia 样例展示守卫合成。数据来自选定工作负载。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-11-13T04:36:39.000Z"
+          },
+          "authors": [
+            "Amirali Ebrahimzadeh",
+            "Amir Shaikhha"
+          ],
+          "organizations": [
+            "University of Michigan",
+            "TU Darmstadt"
+          ],
+          "projects": [],
+          "sources": [
+            {
+              "label": "arXiv · 2611.17737v1",
+              "url": "https://arxiv.org/abs/2611.17737v1"
+            }
+          ]
+        },
+        {
+          "kind": "paper",
+          "topic": "编译器",
+          "topicPath": [
+            {
+              "id": "compiler",
+              "label": "编译器"
+            }
+          ],
+          "section": "recent",
+          "title": "MetaphIR 用索引估算 LLVM 窥孔优化的适用范围",
+          "digest": "MetaphIR 提供描述 LLVM 窥孔优化的模式语言和 IR 索引，可同时查询指令结构及重写前提。作者以包含约 480 万个函数的语料说明，单看结构会高估收益机会，而实现规则后重编语料的既有流程每次中位用时 47 分钟。该工具主要衡量规则覆盖机会。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-11-19T04:39:02.000Z"
+          },
+          "authors": [
+            "Hongxu Xu",
+            "Xintong Zhou",
+            "Chunhao Liao",
+            "Chengnian Sun"
+          ],
+          "organizations": [
+            "University of Waterloo"
+          ],
+          "projects": [],
+          "sources": [
+            {
+              "label": "arXiv · 2611.23555v2",
+              "url": "https://arxiv.org/abs/2611.23555v2"
+            }
+          ]
+        },
+        {
+          "kind": "paper",
+          "topic": "Agent 算子生成与调优",
+          "topicPath": [
+            {
+              "id": "compiler",
+              "label": "编译器"
+            },
+            {
+              "id": "compiler/agent-tuning",
+              "label": "Agent 算子生成与调优"
+            }
+          ],
+          "section": "recent",
+          "title": "Warpline 在 GPU 二进制中插桩并对齐 warp 轨迹",
+          "digest": "Warpline 直接修改 GPU 二进制插入探针，再把 warp 事件和硬件性能计数对齐到同一时间线，无需重编译。作者在 NVIDIA B200 上测试了 35 个 Triton、CuTe DSL 和 CUDA C++ 内核，报告插桩开销中位数 1.2%，另在 10 个优化任务中评估对代理调优的帮助。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-11-17T03:06:36.000Z"
+          },
+          "authors": [
+            "Junyu Yin",
+            "Vinod Grover",
+            "Keren Zhou"
+          ],
+          "organizations": [
+            "George Mason University",
+            "NVIDIA"
+          ],
+          "projects": [],
+          "sources": [
+            {
+              "label": "arXiv · 2611.04331v2",
+              "url": "https://arxiv.org/abs/2611.04331v2"
+            }
+          ]
+        },
+        {
+          "kind": "paper",
+          "topic": "编译正确性验证",
+          "topicPath": [
+            {
+              "id": "compiler",
+              "label": "编译器"
+            },
+            {
+              "id": "compiler/verification",
+              "label": "编译正确性验证"
+            }
+          ],
+          "section": "recent",
+          "title": "LARK 用 Lean 验证生成的 GPU 内核与 PyTorch 等价",
+          "digest": "LARK 在 Lean 4 中建立目标语言的机器及算子语义，让代理拆分并证明内核与 PyTorch 参考实现的功能和内存行为等价。作者报告，抽样的 10 个开源服务框架内核中证明了 9 个，并在另一个发现数据竞争。证明依赖形式化语义及精确算术假设。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-11-01T16:18:56.000Z"
+          },
+          "authors": [
+            "Zixi Zhang",
+            "Jiayi Nie",
+            "Haoran Wu",
+            "Yujie Yan",
+            "Yann Herklotz",
+            "Rika Antonova",
+            "Robert Mullins",
+            "Yiren Zhao",
+            "George A. Constantinides",
+            "Jianyi Cheng"
+          ],
+          "organizations": [
+            "Imperial College London",
+            "University of Cambridge",
+            "Quettaflop AI",
+            "University of Edinburgh",
+            "EPFL"
+          ],
+          "projects": [],
+          "sources": [
+            {
+              "label": "arXiv · 2611.02028v1",
+              "url": "https://arxiv.org/abs/2611.02028v1"
+            }
+          ]
+        },
+        {
+          "kind": "paper",
+          "topic": "编译正确性验证",
+          "topicPath": [
+            {
+              "id": "compiler",
+              "label": "编译器"
+            },
+            {
+              "id": "compiler/verification",
+              "label": "编译正确性验证"
+            }
+          ],
+          "section": "recent",
+          "title": "在 Lean 中形式化 PTX 的异步操作与张量核心",
+          "digest": "论文在 Lean 中为 PTX 建模，覆盖 acquire-release、张量核心、代理、异步操作和跨内核流水。作者以简单版 WGMMA GEMM、FlashAttention 和三内核 MoE 流水线展示正确性证明。结论限于论文定义的语义和示例实现。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-11-03T07:37:20.000Z"
+          },
+          "authors": [
+            "Luk Koska",
+            "Tom Koska",
+            "Ben Koska"
+          ],
+          "organizations": [
+            "SF Tensor"
+          ],
+          "projects": [],
+          "sources": [
+            {
+              "label": "arXiv · 2611.04447v1",
+              "url": "https://arxiv.org/abs/2611.04447v1"
+            }
+          ]
+        },
+        {
+          "kind": "paper",
+          "topic": "编译正确性验证",
+          "topicPath": [
+            {
+              "id": "compiler",
+              "label": "编译器"
+            },
+            {
+              "id": "compiler/verification",
+              "label": "编译正确性验证"
+            }
+          ],
+          "section": "recent",
+          "title": "SentryWard 验证 warp 特化内核的异步同步与内存安全",
+          "digest": "SentryWard 把异步事务跟踪纳入 GPU barrier 分析，构造不随执行调度变化的 happens-before 图。它据此检查数据竞争和资源生命周期，再构造符号输出做功能等价验证。结论依赖论文中的执行语义和所支持的同步原语。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-11-25T05:47:19.000Z"
+          },
+          "authors": [
+            "Mengdi Wu",
+            "Sreeram Vennam",
+            "Stephen Mell",
+            "Ziwei Zhou",
+            "Advay Kadam",
+            "Xinhao Cheng",
+            "Francois Costa",
+            "Alex Aiken",
+            "Oded Padon",
+            "Zhihao Jia"
+          ],
+          "organizations": [],
+          "projects": [],
+          "sources": [
+            {
+              "label": "arXiv · 2611.33817v1",
+              "url": "https://arxiv.org/abs/2611.33817v1"
+            }
+          ]
+        },
+        {
+          "kind": "paper",
+          "topic": "编译正确性验证",
+          "topicPath": [
+            {
+              "id": "compiler",
+              "label": "编译器"
+            },
+            {
+              "id": "compiler/verification",
+              "label": "编译正确性验证"
+            }
+          ],
+          "section": "recent",
+          "title": "R2C2 用 LLVM IR 验证 C 到 Rust 的翻译",
+          "digest": "R2C2 先将 C 和 Rust 编译成 LLVM IR，再让代理构造 Rocq 证明，验证 Rust 侧行为符合 C 侧规范。作者在 519 个基准程序的 LLM 翻译上证明了 486 个译文，并为 3 个错误译文给出反例。结果适用于实验样本，覆盖受所建模语义和库函数约束。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-11-13T11:05:17.000Z"
+          },
+          "authors": [
+            "Eunsu Kim",
+            "Sukyoung Ryu",
+            "Jaemin Hong"
+          ],
+          "organizations": [
+            "KAIST",
+            "UNIST"
+          ],
+          "projects": [],
+          "sources": [
+            {
+              "label": "arXiv · 2611.18036v1",
+              "url": "https://arxiv.org/abs/2611.18036v1"
+            }
+          ]
+        },
+        {
+          "kind": "paper",
+          "topic": "编译正确性验证",
+          "topicPath": [
+            {
+              "id": "compiler",
+              "label": "编译器"
+            },
+            {
+              "id": "compiler/verification",
+              "label": "编译正确性验证"
+            }
+          ],
+          "section": "recent",
+          "title": "VellSSLH 用类型分析选择 LLVM IR 的推测加载加固点",
+          "digest": "VellSSLH 按类型分析定位可能在推测执行中泄漏的值，在 LLVM IR 中有选择地加入加固。作者在裸机 Intel 处理器的 24 个密码学条目上报告，相比 LLVM SLH，运行时间几何平均低 4.03%。机械化保证建立在 IR 层，生成二进制还受后端和硬件假设约束。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-11-13T17:29:34.000Z"
+          },
+          "authors": [
+            "Swarn Priya"
+          ],
+          "organizations": [
+            "Washington State University"
+          ],
+          "projects": [],
+          "sources": [
+            {
+              "label": "arXiv · 2611.18463v1",
+              "url": "https://arxiv.org/abs/2611.18463v1"
+            }
+          ]
+        },
+        {
+          "kind": "paper",
+          "topic": "编译正确性验证",
+          "topicPath": [
+            {
+              "id": "compiler",
+              "label": "编译器"
+            },
+            {
+              "id": "compiler/verification",
+              "label": "编译正确性验证"
+            }
+          ],
+          "section": "recent",
+          "title": "Rocq 验证从顺序程序到并发数据流图的编译",
+          "digest": "论文将带状态、循环和尾递归的顺序程序编译成通道连接的数据流节点，并在 Rocq 中证明顺序程序的最弱前置条件可传递到生成图。证明依赖执行器遵守调用和迭代顺序、且执行图不会卡住的契约。",
+          "published": {
+            "precision": "instant",
+            "utc": "2026-11-30T10:38:01.000Z"
+          },
+          "authors": [
+            "Sebastian Ertel",
+            "Mohamed Elsheikh",
+            "Carmine Abate"
+          ],
+          "organizations": [],
+          "projects": [],
+          "sources": [
+            {
+              "label": "arXiv · 2611.40888v1",
+              "url": "https://arxiv.org/abs/2611.40888v1"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

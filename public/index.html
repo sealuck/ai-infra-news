@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https:; base-uri 'none'; object-src 'none'">
+  <meta name="feed-url" content="./feed.json">
+  <meta name="workbench-url" content="">
+  <title>AI Infra 日报</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js?v=2"></script>
+</head>
+<body>
+  <header class="masthead"><div class="frame"><a href="./">AI Infra</a><nav id="workbench" aria-label="采集设置" hidden></nav></div></header>
+  <main class="frame">
+    <header class="edition-head"><h1>AI Infra 日报</h1><p id="issue"></p></header>
+    <form id="filters" role="search" hidden>
+      <div class="filter-primary">
+        <label>关键词<input name="keyword" type="search" placeholder="搜索标题、正文、作者或单位"></label>
+        <label>期次<select name="issue"></select></label>
+        <label>类型<select name="kind"><option value="">全部类型</option><option value="paper">论文</option><option value="other">其他</option></select></label>
+        <button type="submit" class="filter-submit">筛选</button>
+      </div>
+      <details class="filter-more">
+        <summary>其他筛选</summary>
+        <div class="filter-extra">
+          <label>主题<select name="topic"></select></label>
+          <label>作者<select name="author"></select></label>
+          <label>单位<select name="organization"></select></label>
+          <label>收录起日<input type="date" name="from"></label>
+          <label>收录止日<input type="date" name="through"></label>
+        </div>
+      </details>
+    </form>
+    <p id="status" role="status">正在读取日报…</p>
+    <div id="entries"></div>
+    <noscript>请启用 JavaScript 阅读日报。</noscript>
+  </main>
+</body>
+</html>
