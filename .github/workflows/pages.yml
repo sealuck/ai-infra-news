@@ -2,8 +2,9 @@ name: Deploy public digest
 
 on:
   push:
+    branches: [main]
     paths:
-      - public/**
+      - reader/**
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -25,23 +26,14 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v6
-      - name: Stage public files
-        id: stage
+      - name: Verify generated reader
         run: |
-          entries=$(node -e "const f=require('./public/feed.json'); if (f.schemaVersion!==1 || !Array.isArray(f.editions) || f.editions.some(e=>!Array.isArray(e.items))) throw Error('Invalid public feed'); console.log(f.editions.reduce((n,e)=>n+e.items.length,0))")
-          if [ "$entries" -eq 0 ]; then
-            echo 'The public feed has no entries yet. Deployment skipped.'
-            exit 0
-          fi
-          mkdir site
-          cp public/index.html public/style.css public/app.js public/search.js public/feed.json site/
-          echo 'ready=true' >> "$GITHUB_OUTPUT"
+          test -s reader/index.html
+          test -s reader/inbox/index.html
+          test -s reader/history/index.html
       - uses: actions/configure-pages@v5
-        if: steps.stage.outputs.ready == 'true'
       - uses: actions/upload-pages-artifact@v4
-        if: steps.stage.outputs.ready == 'true'
         with:
-          path: site
+          path: reader
       - uses: actions/deploy-pages@v4
-        if: steps.stage.outputs.ready == 'true'
         id: deployment

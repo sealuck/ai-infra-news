@@ -1,0 +1,897 @@
+
+const reviewMessages = {
+  archive: '已归档', restore: '已取消归档', delete: '已删除',
+};
+for (const form of document.querySelectorAll('form[data-review]')) {
+  const message = form.querySelector('[role=status]');
+  const results = form.dataset.review === 'list' ? document.querySelector('[data-review-results]') : null;
+  const batchActions = form.querySelector('[data-review-actions]');
+  const batchButtons = [...batchActions?.querySelectorAll('button[type=submit]') ?? []];
+  const batchPicker = form.querySelector('[data-batch-labels]');
+  const batchLabel = batchPicker?.querySelector('[name=newLabels]');
+  let saving = false;
+  function syncBatchActions() {
+    const selected = results?.querySelector('input[name=reviewItem]:checked');
+    if (batchActions) batchActions.hidden = !selected;
+    for (const button of batchButtons) button.disabled = saving || !selected || (button.value === 'label' && !selectedLabelValues(batchPicker).length);
+  }
+  if (results) {
+    results.addEventListener('change', syncBatchActions);
+    batchPicker?.addEventListener('input', syncBatchActions);
+    batchLabel?.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.isComposing) return;
+      event.preventDefault();
+      const button = batchButtons.find(button => button.value === 'label');
+      if (!button.disabled) form.requestSubmit(button);
+    });
+    window.addEventListener('pageshow', syncBatchActions);
+    syncBatchActions();
+  }
+  let retry = null;
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (saving || !event.submitter || event.submitter.disabled) return;
+    const controls = [...form.elements];
+    const single = event.submitter.hasAttribute('data-single-review') ? event.submitter.closest('[data-review-row]') : null;
+    const feedback = single?.querySelector('.single-review-status') ?? message;
+    const marked = single
+      ? [single.querySelector('input[name=reviewItem]')]
+      : controls.filter(input => input.name === 'reviewItem' && (input.type === 'hidden' || input.checked));
+    if (!marked.length) { message.textContent = '请至少选择一条。'; return; }
+    const action = event.submitter.value;
+    if (action === 'label') {
+      saving = true;
+      syncBatchActions();
+      feedback.textContent = '正在添加标签…';
+      try {
+        const count = await applyBatchLabels(marked, selectedLabelValues(batchPicker));
+        clearLabelPicker(batchPicker);
+        feedback.textContent = '已给 ' + count + ' 条资讯添加标签。';
+      } catch (error) { feedback.textContent = error.message || '标签保存失败'; }
+      finally {
+        saving = false;
+        syncBatchActions();
+        batchLabel.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (action === 'delete' && !window.confirm('删除所选 ' + marked.length + ' 条？这些条目的归档、编辑和评论将被清除。')) return;
+
+    const note = form.querySelector('input[name=note]')?.value ?? '';
+    const selection = marked.map(item => ({ itemId: item.value, expectedVersion: Number(item.dataset.version) }));
+    const key = JSON.stringify({ selection, note, action });
+    const requests = retry?.key === key ? retry.requests
+      : selection.map(item => ({ ...item, requestId: crypto.randomUUID(), action, note }));
+    retry = { key, requests };
+    const buttons = controls.filter(control => control.type === 'submit');
+    saving = true;
+    for (const button of buttons) button.disabled = true;
+    feedback.textContent = '正在保存…';
+    try {
+      const response = await fetch('/api/review/decisions', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: requests }),
+      });
+      const output = await response.json();
+      if (!response.ok) throw new Error(output.error);
+      const failed = [];
+      let saved = 0;
+      for (const [index, item] of output.items.entries()) {
+        if (item.ok) {
+          saved++;
+          marked[index].closest('[data-review-row]')?.remove();
+        } else failed.push(item.error);
+      }
+      if (saved && form.dataset.review === 'detail') {
+        if (action === 'delete') location.assign(document.querySelector('.site-nav a[href^="/archive"]')?.href ?? '/archive');
+        else location.reload();
+        return;
+      }
+      const remaining = results?.querySelectorAll('[data-review-row]').length;
+      if (results && remaining === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'card';
+        empty.textContent = '当前筛选条件下没有条目。';
+        if (!document.querySelector('[data-history-next]:not([hidden])')) results.replaceChildren(empty);
+      }
+      message.textContent = [saved ? reviewMessages[action] + ' ' + saved + ' 条。' : '', ...new Set(failed)].filter(Boolean).join(' ');
+      if (single && !saved) feedback.textContent = message.textContent;
+    } catch (error) { feedback.textContent = error.message || '保存失败'; }
+    finally {
+      saving = false;
+      for (const button of buttons) button.disabled = false;
+      syncBatchActions();
+    }
+  });
+}
+
+const historyNext = document.querySelector('[data-history-next]');
+if (historyNext) {
+  const results = document.querySelector('[data-review-results]');
+  const status = document.querySelector('[data-history-status]');
+  let loading = false;
+  historyNext.addEventListener('click', async event => {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (loading) return;
+    loading = true;
+    historyNext.setAttribute('aria-disabled', 'true');
+    status.textContent = '正在加载…';
+    try {
+      const url = new URL(historyNext.href);
+      url.pathname = '/api/history/page';
+      const response = await fetch(url);
+      if (!response.ok) throw new Error();
+      const { html, next } = await response.json();
+      const template = document.createElement('template');
+      template.innerHTML = html;
+      const existing = new Set([...results.querySelectorAll('[data-review-row]')].map(row => row.id));
+      const added = [...template.content.children].filter(row => !existing.has(row.id));
+      results.append(...added);
+      if (added.length) {
+        results.dispatchEvent(new CustomEvent('history:append', { bubbles: true, detail: added }));
+        added[0].tabIndex = -1;
+        if (document.activeElement === historyNext) added[0].focus({ preventScroll: true });
+      }
+      if (next) historyNext.setAttribute('href', next);
+      else historyNext.hidden = true;
+      status.textContent = added.length ? '已加载 ' + added.length + ' 条。' : '没有更多条目。';
+    } catch { status.textContent = '加载失败，请重试。'; }
+    finally {
+      loading = false;
+      historyNext.removeAttribute('aria-disabled');
+    }
+  });
+}
+
+for (const zoteroPanel of document.querySelectorAll('[data-zotero-panel]')) {
+  const message = zoteroPanel.querySelector('[role=status]');
+  const save = zoteroPanel.querySelector('button');
+  const eventId = zoteroPanel.dataset.eventId;
+  async function refresh() {
+    try {
+      const response = await fetch('/api/zotero/status?eventId=' + encodeURIComponent(eventId));
+      const state = await response.json();
+      if (!response.ok) throw new Error(state.error);
+      if (state.state === 'saved') {
+        message.textContent = '已保存到 Zotero · 条目标识 ' + state.itemKey;
+        save.disabled = true;
+      } else {
+        const waiting = state.state === 'writing' || state.state === 'uncertain';
+        message.textContent = state.status === 'ready' && !waiting ? '' : (state.lastMessage || state.message);
+        save.textContent = waiting ? '核对 Zotero 条目' : '保存到 Zotero';
+        save.disabled = state.status !== 'ready';
+      }
+    } catch (error) {
+      message.textContent = error.message || '连接检查失败';
+      save.disabled = true;
+    }
+  }
+  save.addEventListener('click', async () => {
+    save.disabled = true;
+    message.textContent = '检查已有条目。如 Zotero 弹出授权窗口，请在那里确认。';
+    try {
+      const response = await fetch('/api/zotero/save', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventId }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      message.textContent = '已保存到 Zotero · 条目标识 ' + result.itemKey;
+    } catch (error) {
+      await refresh();
+      message.textContent = error.message || '保存失败';
+    }
+  });
+  if (zoteroPanel.tagName === 'DETAILS') {
+    zoteroPanel.addEventListener('toggle', () => { if (zoteroPanel.open) void refresh(); });
+  } else void refresh();
+}
+
+const watchSettings = document.querySelector('[data-watch-settings]');
+if (watchSettings) {
+  const links = [...watchSettings.querySelectorAll('[data-watch-view]')];
+  const panels = [...watchSettings.querySelectorAll('[data-watch-panel]')];
+  const viewField = watchSettings.querySelector('.settings-search [name=view]');
+  const clearSearch = watchSettings.querySelector('[data-watch-clear]');
+
+  function showWatchView() {
+    const pending = new URLSearchParams(location.search).get('view') === 'candidates';
+    const current = pending ? 'candidates' : 'following';
+    for (const link of links) {
+      if (link.dataset.watchView === current) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    for (const panel of panels) panel.hidden = panel.dataset.watchPanel !== current;
+    viewField.disabled = !pending;
+    if (clearSearch) clearSearch.href = '/configure?tab=watch' + (pending ? '&view=candidates' : '');
+  }
+
+  for (const link of links) link.addEventListener('click', event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (link.getAttribute('aria-current') === 'page') return;
+    history.pushState(null, '', link.href);
+    showWatchView();
+  });
+  window.addEventListener('popstate', showWatchView);
+}
+
+const sharedFilters = document.querySelector('[data-shared-filters]');
+if (sharedFilters) {
+  const more = sharedFilters.querySelector('.filter-more');
+  const tags = sharedFilters.querySelector('.tag-filter');
+  const archiveTags = sharedFilters.querySelector('.archive-tag-filter');
+  const listPaths = new Set(['/inbox', '/history', '/archive']);
+  const links = [...document.querySelectorAll('.site-nav a, [data-filter-destination]')]
+    .filter(link => listPaths.has(new URL(link.href).pathname));
+  sharedFilters.addEventListener('formdata', ({ formData }) => {
+    formData.set('filterPanel', more.open ? 'open' : 'closed');
+    formData.set('labelPanel', archiveTags || tags?.open ? 'open' : 'closed');
+    const project = sharedFilters.elements.project;
+    if (project.value && project.selectedOptions[0]?.disabled) formData.set('project', project.value);
+    const months = Number(formData.get('months'));
+    if (!Number.isSafeInteger(months) || months < 1) formData.delete('months');
+  });
+  function syncListLinks() {
+    const query = new URLSearchParams();
+    for (const [name, value] of new FormData(sharedFilters)) {
+      if (value.trim()) query.append(name, value);
+    }
+    for (const link of links) {
+      const url = new URL(link.href);
+      url.search = query.toString();
+      link.href = url.href;
+    }
+  }
+  sharedFilters.addEventListener('input', syncListLinks);
+  sharedFilters.addEventListener('change', syncListLinks);
+  more.addEventListener('toggle', syncListLinks);
+  tags?.addEventListener('toggle', syncListLinks);
+  archiveTags?.addEventListener('change', event => {
+    if (event.target.matches('input[name="label"]')) sharedFilters.requestSubmit();
+  });
+  if (archiveTags) document.addEventListener('click', event => {
+    const link = event.target.closest('[data-archive-label]');
+    if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const option = [...archiveTags.querySelectorAll('input[name="label"]')].find(input => input.value === link.dataset.archiveLabel);
+    if (!option) return;
+    event.preventDefault();
+    option.checked = true;
+    sharedFilters.requestSubmit();
+  });
+  window.addEventListener('pageshow', syncListLinks);
+  syncListLinks();
+}
+
+const agentSearch = document.querySelector('[data-agent-search]');
+if (agentSearch) {
+  const panel = agentSearch.closest('.agent-search');
+  const status = panel.querySelector('[role=status]');
+  const results = panel.querySelector('[data-agent-results]');
+  const button = agentSearch.querySelector('button');
+  agentSearch.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    const question = agentSearch.elements.question.value.trim();
+    if (!question) {
+      status.textContent = '请输入检索问题。';
+      return;
+    }
+    button.disabled = true;
+    results.replaceChildren();
+    status.textContent = '正在检索当前筛选范围…';
+    try {
+      const response = await fetch(agentSearch.action, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question }),
+      });
+      const output = await response.json();
+      if (!response.ok) throw new Error(output.error);
+      const params = new URL(agentSearch.action).searchParams;
+      params.delete('scope');
+      for (const item of output.items) {
+        const row = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = '/events/' + encodeURIComponent(item.id) + (params.size ? '?' + params : '');
+        link.textContent = item.title;
+        const reason = document.createElement('p');
+        reason.textContent = item.reason;
+        row.append(link, reason);
+        results.append(row);
+      }
+      const empty = output.items.length ? '' : '未找到直接相关条目。';
+      status.textContent = empty + (output.limited ? '本次仅检查了初筛候选，可缩小范围后再试。' : '');
+    } catch (error) {
+      status.textContent = error.message || '检索失败，请重试。';
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+function setupPicker(control, details) {
+  const summary = details.querySelector('summary');
+  function close() {
+    details.open = false;
+    summary.focus({ preventScroll: true });
+  }
+  document.addEventListener('click', event => {
+    if (details.open && !event.composedPath().includes(control)) details.open = false;
+  });
+  control.addEventListener('keydown', event => {
+    if (details.open && event.key === 'Escape') {
+      event.preventDefault();
+      close();
+    }
+  });
+  return close;
+}
+
+const pickerKey = value => value.normalize('NFKC').trim().toLowerCase();
+
+function pickerSearch(details, render) {
+  const search = details.querySelector('input[type=search]');
+  search.addEventListener('input', () => render(pickerKey(search.value)));
+  search.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    const choices = render(pickerKey(search.value));
+    if (choices.length === 1) choices[0].click();
+    else choices[0]?.focus();
+  });
+  details.addEventListener('toggle', () => {
+    if (details.open) {
+      search.value = '';
+      render('');
+    }
+  });
+}
+
+function pickerChoice(label, select) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'secondary picker-choice';
+  button.textContent = label;
+  button.addEventListener('click', select);
+  return button;
+}
+
+for (const control of document.querySelectorAll('[data-filter-picker]')) {
+  const select = control.querySelector('select');
+  const details = control.querySelector('details');
+  const summary = details.querySelector('summary');
+  const empty = details.querySelector('.picker-empty');
+  const close = setupPicker(control, details);
+
+  function updateLabel() {
+    const label = select.selectedOptions[0]?.textContent ?? '全部';
+    summary.firstElementChild.textContent = label;
+    summary.setAttribute('aria-label', control.dataset.filterPicker + ' · ' + label);
+  }
+
+  const choices = [...select.options].filter(option => !option.disabled).map(option => ({
+    option,
+    button: pickerChoice(option.textContent, () => {
+      select.value = option.value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      updateLabel();
+      close();
+    }),
+  }));
+  details.querySelector('.picker-options').append(...choices.map(choice => choice.button));
+  pickerSearch(details, query => {
+    const shown = [];
+    for (const { button, option } of choices) {
+      button.hidden = Boolean(query && (!option.value || !pickerKey(option.textContent).includes(query)));
+      button.setAttribute('aria-pressed', String(option.selected));
+      if (!button.hidden) shown.push(button);
+    }
+    empty.hidden = shown.length > 0;
+    return shown;
+  });
+  updateLabel();
+  select.hidden = true;
+  details.hidden = false;
+}
+
+for (const control of document.querySelectorAll('.topic-control[data-topics]')) {
+  const nodes = JSON.parse(control.dataset.topics);
+  const byId = new Map(nodes.map(node => [node.id, node]));
+  const groups = new Map();
+  for (const node of nodes) {
+    if (!groups.has(node.parentId)) groups.set(node.parentId, []);
+    groups.get(node.parentId).push(node);
+  }
+  const input = control.querySelector('input[name=topicId]');
+  const clear = control.querySelector('[data-topic-clear]');
+  const details = control.querySelector('details');
+  const summary = details.querySelector('summary');
+  const empty = details.querySelector('.picker-empty');
+  const close = setupPicker(control, details);
+  const rows = new Map();
+  let previousExpansion;
+
+  function parents(node) {
+    const path = [];
+    for (let parent = byId.get(node?.parentId); parent; parent = byId.get(parent.parentId)) path.unshift(parent);
+    return path;
+  }
+
+  function select(id) {
+    const node = byId.get(id);
+    input.value = id;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    if (clear) clear.hidden = !id;
+    summary.firstElementChild.textContent = node?.label ?? '全部';
+    summary.title = node ? [...parents(node), node].map(part => part.label).join(' / ') : '全部';
+    summary.setAttribute('aria-label', '主题 · ' + summary.title);
+    close();
+  }
+
+  function tree(parentId) {
+    const list = document.createElement('ul');
+    list.className = 'topic-tree';
+    for (const node of groups.get(parentId) ?? []) {
+      const item = document.createElement('li');
+      const choice = pickerChoice(node.label, () => select(node.id));
+      const row = document.createElement('div');
+      row.className = 'topic-row';
+      let branch, toggle;
+      if (groups.has(node.id)) {
+        branch = tree(node.id);
+        toggle = pickerChoice('', () => setOpen(rows.get(node.id), branch.hidden));
+        toggle.className = 'secondary topic-toggle';
+        row.append(toggle);
+      }
+      row.append(choice);
+      item.append(row);
+      if (branch) item.append(branch);
+      const entry = { node, item, choice, branch, toggle };
+      rows.set(node.id, entry);
+      if (branch) setOpen(entry, false);
+      list.append(item);
+    }
+    return list;
+  }
+
+  function setOpen({ node, branch, toggle }, open) {
+    branch.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', (open ? '收起 ' : '展开 ') + node.label);
+  }
+
+  details.querySelector('.topic-options').append(tree(''));
+  for (const node of parents(byId.get(input.value))) setOpen(rows.get(node.id), true);
+
+  pickerSearch(details, query => {
+    const matches = query ? nodes.filter(node => pickerKey(node.label).includes(query) || pickerKey(node.id).includes(query)) : nodes;
+    const matching = new Set(matches.map(node => node.id));
+    const expanded = new Set(matches.flatMap(node => parents(node).map(parent => parent.id)));
+    if (query && !previousExpansion) previousExpansion = new Set([...rows].filter(([, row]) => row.branch && !row.branch.hidden).map(([id]) => id));
+    for (const [id, entry] of rows) {
+      const { node, item, choice, branch } = entry;
+      item.hidden = Boolean(query && !matching.has(id) && !expanded.has(id) && !parents(node).some(parent => matching.has(parent.id)));
+      choice.setAttribute('aria-pressed', String(id === input.value));
+      if (branch && previousExpansion) setOpen(entry, query ? expanded.has(id) || matching.has(id) : previousExpansion.has(id));
+    }
+    if (!query) previousExpansion = undefined;
+    empty.hidden = matches.length > 0;
+    return query ? matches.map(node => rows.get(node.id).choice) : [];
+  });
+  clear?.addEventListener('click', () => select(''));
+}
+function renderSectionMath(container) {
+  window.renderMathInElement?.(container, {
+    delimiters: [
+      { left: '$$', right: '$$', display: true },
+      { left: '\\[', right: '\\]', display: true },
+      { left: '\\(', right: '\\)', display: false },
+      { left: '$', right: '$', display: false },
+    ],
+    throwOnError: false,
+    trust: false,
+    maxSize: 20,
+  });
+}
+
+function renderSectionText(container, content, html) {
+  if (html) {
+    container.innerHTML = html;
+    renderSectionMath(container);
+    return;
+  }
+  const paragraphs = content ? content.split(/\n\s*\n/) : ['待补充'];
+  container.replaceChildren(...paragraphs.map(text => {
+    const paragraph = document.createElement('p');
+    paragraph.textContent = text;
+    paragraph.classList.toggle('muted', !content);
+    return paragraph;
+  }));
+  renderSectionMath(container);
+}
+
+function setSectionEditing(section, open) {
+  const form = section.querySelector('.section-editor');
+  const menu = section.querySelector('.section-menu');
+  const content = form.elements.content;
+  const text = section.querySelector('.section-text');
+  if (open) {
+    content.value = content.defaultValue;
+    content.style.minHeight = Math.min(360, text.offsetHeight) + 'px';
+    form.querySelector('[role=status]').textContent = '';
+  }
+  text.hidden = open;
+  form.hidden = !open;
+  menu.open = false;
+  menu.hidden = open;
+  (open ? content : menu.querySelector('summary')).focus({ preventScroll: true });
+}
+
+for (const container of document.querySelectorAll('.entry-section .section-text, .feed-text')) renderSectionMath(container);
+
+const outlineLinks = document.querySelectorAll('.entry-outline a');
+function markOutlineLink() {
+  for (const link of outlineLinks) {
+    if (location.hash === link.hash) {
+      link.setAttribute('aria-current', 'location');
+      link.closest('details').open = true;
+      const earlierRevision = link.closest('.previous-revisions');
+      if (earlierRevision && !earlierRevision.open) {
+        earlierRevision.open = true;
+        document.getElementById(location.hash.slice(1))?.scrollIntoView();
+      }
+    } else link.removeAttribute('aria-current');
+  }
+}
+if (outlineLinks.length) {
+  window.addEventListener('hashchange', markOutlineLink);
+  markOutlineLink();
+}
+
+const sectionMenus = document.querySelectorAll('.section-menu');
+const menuQuotes = new WeakMap();
+for (const menu of sectionMenus) {
+  const summary = menu.querySelector('summary');
+  const captureQuote = () => {
+    const selection = window.getSelection();
+    const text = menu.closest('.entry-section').querySelector('.section-text');
+    const quote = text.contains(selection?.anchorNode) && text.contains(selection?.focusNode) ? String(selection).trim() : '';
+    menuQuotes.set(menu, quote);
+  };
+  summary.addEventListener('pointerdown', captureQuote);
+  summary.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') captureQuote();
+  });
+  menu.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !menu.open) return;
+    event.stopPropagation();
+    menu.open = false;
+    summary.focus({ preventScroll: true });
+  });
+}
+if (sectionMenus.length) document.addEventListener('click', event => {
+  for (const menu of sectionMenus) if (!menu.contains(event.target)) menu.open = false;
+});
+
+for (const section of document.querySelectorAll('.entry-section[data-section]')) {
+  const editor = section.querySelector('.section-editor');
+  const cancel = editor.querySelector('[data-edit-cancel]');
+  section.querySelector('.section-edit').addEventListener('click', () => setSectionEditing(section, true));
+  cancel.addEventListener('click', () => setSectionEditing(section, false));
+  editor.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || cancel.disabled) return;
+    event.stopPropagation();
+    setSectionEditing(section, false);
+  });
+}
+
+function showSavedSection(form, result) {
+  const section = form.closest('.entry-section');
+  const revision = section.closest('.revision');
+  const editorVersion = revision.querySelector('[data-editor-version]');
+  if (result.version >= Number(form.elements.version.value)) {
+    for (const input of revision.querySelectorAll('input[name=version]')) input.value = result.version;
+    editorVersion.hidden = false;
+    editorVersion.textContent = '用户编辑';
+  }
+  form.elements.content.defaultValue = result.content;
+  renderSectionText(section.querySelector('.section-text'), result.content, result.html);
+  setSectionEditing(section, false);
+}
+
+let activeCommentDrawer = null;
+function setCommentScope(drawer) {
+  const section = drawer.querySelector('select[name=section]').value;
+  let count = 0;
+  for (const comment of drawer.querySelectorAll('[data-comment-section]')) {
+    comment.hidden = section !== 'entry' && comment.dataset.commentSection !== section;
+    if (!comment.hidden) count++;
+  }
+  drawer.querySelector('[data-no-comments]').hidden = count > 0;
+}
+
+function closeComments(restoreFocus = true) {
+  if (!activeCommentDrawer) return;
+  const { drawer, trigger } = activeCommentDrawer;
+  drawer.hidden = true;
+  trigger.setAttribute('aria-expanded', 'false');
+  activeCommentDrawer = null;
+  if (restoreFocus) (trigger.closest('.section-menu')?.querySelector('summary') ?? trigger).focus({ preventScroll: true });
+}
+
+for (const drawer of document.querySelectorAll('.comment-drawer')) {
+  const form = drawer.querySelector('[data-entry-form="comment"]');
+  drawer.querySelector('[data-close-comments]').addEventListener('click', () => closeComments());
+  form.elements.section.addEventListener('change', () => {
+    form.elements.quote.value = '';
+    setCommentScope(drawer);
+  });
+}
+
+for (const trigger of document.querySelectorAll('.section-comment')) {
+  trigger.addEventListener('click', () => {
+    const menu = trigger.closest('.section-menu');
+    const selection = menu ? menuQuotes.get(menu) ?? '' : '';
+    if (menu) menu.open = false;
+    const drawer = trigger.closest('.revision').querySelector('.comment-drawer');
+    const form = drawer.querySelector('[data-entry-form="comment"]');
+    closeComments(false);
+    if (selection || form.elements.section.value !== trigger.dataset.section) form.elements.quote.value = selection.slice(0, 1000);
+    form.elements.section.value = trigger.dataset.section;
+    setCommentScope(drawer);
+    drawer.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    activeCommentDrawer = { drawer, trigger };
+    form.elements.body.focus({ preventScroll: true });
+  });
+}
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') closeComments();
+});
+
+function showSavedComment(form, result) {
+  const drawer = form.closest('.comment-drawer');
+  const list = drawer.querySelector('[data-comment-list]');
+  const article = document.createElement('article');
+  article.className = 'comment';
+  article.dataset.commentSection = result.section;
+  const title = document.createElement('strong');
+  title.textContent = [...form.elements.section.options].find(option => option.value === result.section)?.textContent ?? '整条';
+  article.append(title);
+  if (result.quote) {
+    const quote = document.createElement('blockquote');
+    quote.textContent = result.quote;
+    article.append(quote);
+  }
+  const body = document.createElement('p');
+  body.textContent = result.body;
+  const time = document.createElement('time');
+  time.dateTime = result.created_at_utc;
+  time.textContent = result.created_at_utc;
+  article.append(body, time);
+  list.insertBefore(article, list.querySelector('[data-no-comments]'));
+  setCommentScope(drawer);
+  list.scrollTop = list.scrollHeight;
+  form.elements.quote.value = '';
+  form.elements.body.value = '';
+  if (!drawer.hidden) form.elements.body.focus({ preventScroll: true });
+}
+
+for (const form of document.querySelectorAll('form[data-entry-form]')) {
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    const status = form.querySelector('[role=status]');
+    const isSection = form.dataset.entryForm === 'section';
+    const route = isSection ? 'section' : 'comments';
+    const payload = isSection ? { ...data, version: Number(data.version) } : data;
+    const controls = form.querySelectorAll('button[type=submit], [data-edit-cancel], textarea:not([hidden]), select[name=section]');
+    if (form.querySelector('button[type=submit]').disabled) return;
+    for (const control of controls) control.disabled = true;
+    status.textContent = '';
+    try {
+      const response = await fetch('/api/entries/' + route, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      for (const control of controls) control.disabled = false;
+      if (isSection) showSavedSection(form, result);
+      else showSavedComment(form, result);
+    } catch (error) { status.textContent = error.message; }
+    finally { for (const control of controls) control.disabled = false; }
+  });
+}
+
+let knownLabels = JSON.parse(document.querySelector('#available-labels')?.dataset.labels ?? '[]');
+const filterLabels = document.querySelector('[data-filter-labels]');
+const updatingLabels = new Set();
+
+function splitLabelInput(value) {
+  return value.split(/[,，]/).map(label => label.trim()).filter(Boolean);
+}
+
+function selectedLabelValues(picker) {
+  const selected = [...picker.querySelectorAll('[data-label-checklist] input:checked')].map(input => input.value);
+  return [...new Set([...selected, ...splitLabelInput(picker.querySelector('[name=newLabels]').value)])];
+}
+
+function clearLabelPicker(picker) {
+  picker.querySelector('[name=newLabels]').value = '';
+  for (const input of picker.querySelectorAll('[data-label-checklist] input:checked')) input.checked = false;
+}
+
+function populateLabelPicker(picker) {
+  const checklist = picker.querySelector('[data-label-checklist]');
+  const checked = new Set([...checklist.querySelectorAll('input:checked')].map(input => input.value));
+  const applied = new Set([...picker.closest('[data-label-entry]')?.querySelectorAll('[data-remove-label]') ?? []]
+    .map(button => button.dataset.removeLabel));
+  const available = knownLabels.filter(label => !applied.has(label));
+  checklist.replaceChildren(...available.map(label => {
+    const option = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = label;
+    input.checked = checked.has(label);
+    const name = document.createElement('span');
+    name.textContent = label;
+    option.append(input, name);
+    return option;
+  }));
+  const empty = picker.querySelector('[data-empty-labels]');
+  empty.hidden = available.length > 0;
+  empty.textContent = knownLabels.length ? '可用标签已全部添加' : '暂无已有标签';
+}
+
+function updateLabelChoices(choices) {
+  knownLabels = choices;
+  for (const picker of document.querySelectorAll('.label-add[open]')) populateLabelPicker(picker);
+  if (!filterLabels) return;
+  const selected = new Set([...filterLabels.querySelectorAll('input:checked')].map(input => input.value));
+  filterLabels.replaceChildren(...choices.map(label => {
+    const option = document.createElement('label');
+    option.className = 'filter-checkbox';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.name = 'label';
+    input.value = label;
+    input.checked = selected.has(label);
+    option.append(input, label);
+    return option;
+  }));
+  filterLabels.parentElement.hidden = !choices.length;
+}
+
+function labelChip(label, entry) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'chip secondary';
+  button.dataset.removeLabel = label;
+  button.setAttribute('aria-label', '移除标签 ' + label);
+  button.textContent = label + ' ×';
+  if (location.pathname !== '/archive' || !entry.closest('[data-review-row]')) return button;
+  const url = new URL(location.href);
+  url.hash = '';
+  if (!url.searchParams.getAll('label').includes(label)) url.searchParams.append('label', label);
+  url.searchParams.set('labelPanel', 'open');
+  const link = document.createElement('a');
+  link.className = 'chip label-text';
+  link.dataset.archiveLabel = label;
+  link.href = url.href;
+  link.textContent = label;
+  const group = document.createElement('span');
+  group.className = 'archive-label-group';
+  button.textContent = '×';
+  group.append(link, button);
+  return group;
+}
+
+async function applyBatchLabels(marked, labels) {
+  const entries = [...new Set(marked.flatMap(input => [...input.closest('[data-review-row]').querySelectorAll('[data-label-entry]')]))];
+  const eventIds = new Set(entries.map(entry => entry.dataset.labelEntry));
+  if ([...eventIds].some(id => updatingLabels.has(id))) throw new Error('部分条目的标签正在保存，请稍后重试');
+  for (const id of eventIds) updatingLabels.add(id);
+  try {
+    const response = await fetch('/api/entries/labels/batch', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ itemIds: marked.map(input => input.value), labels }),
+    });
+    const output = await response.json();
+    if (!response.ok) throw new Error(output.error);
+    const updated = new Map(output.items.map(item => [item.eventId, item.labels]));
+    for (const entry of document.querySelectorAll('[data-label-entry]')) {
+      const current = updated.get(entry.dataset.labelEntry);
+      if (current) entry.querySelector('[data-applied-labels]').replaceChildren(...current.map(label => labelChip(label, entry)));
+    }
+    updateLabelChoices(output.choices);
+    return output.items.length;
+  } finally {
+    for (const id of eventIds) updatingLabels.delete(id);
+  }
+}
+
+function bindEntryLabels(entry) {
+  const eventId = entry.dataset.labelEntry;
+  const picker = entry.querySelector('.label-add');
+  const summary = picker.querySelector('summary');
+  const add = picker.querySelector('form');
+  const status = entry.querySelector('[role=status]');
+  const input = add.elements.newLabels;
+
+  async function change(action, label) {
+    if (updatingLabels.has(eventId)) return;
+    updatingLabels.add(eventId);
+    const matching = [...document.querySelectorAll('[data-label-entry]')].filter(item => item.dataset.labelEntry === eventId);
+    for (const item of matching) for (const control of item.querySelectorAll('button, input')) control.disabled = true;
+    status.textContent = '';
+    try {
+      const response = await fetch('/api/entries/labels?choices', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(action === 'add' ? { eventId, action, labels: label } : { eventId, action, label }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      for (const item of matching) item.querySelector('[data-applied-labels]').replaceChildren(...result.labels.map(label => labelChip(label, item)));
+      updateLabelChoices(result.choices);
+      if (action === 'add') {
+        add.reset();
+        picker.open = false;
+      }
+      summary.focus({ preventScroll: true });
+    } catch (error) { status.textContent = error.message || '标签保存失败'; }
+    finally {
+      for (const item of matching) for (const control of item.querySelectorAll('button, input')) control.disabled = false;
+      updatingLabels.delete(eventId);
+    }
+  }
+
+  add.addEventListener('submit', event => {
+    event.preventDefault();
+    const labels = selectedLabelValues(picker);
+    if (!labels.length) {
+      status.textContent = '请输入新标签或勾选已有标签';
+      input.focus({ preventScroll: true });
+      return;
+    }
+    void change('add', labels);
+  });
+  entry.addEventListener('click', event => {
+    const button = event.target.closest('[data-remove-label]');
+    if (button) void change('remove', button.dataset.removeLabel);
+  });
+  picker.addEventListener('toggle', () => {
+    if (!picker.open) return;
+    populateLabelPicker(picker);
+    input.focus({ preventScroll: true });
+  });
+  picker.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !picker.open) return;
+    event.stopPropagation();
+    picker.open = false;
+    summary.focus({ preventScroll: true });
+  });
+}
+for (const entry of document.querySelectorAll('[data-label-entry]')) bindEntryLabels(entry);
+for (const picker of document.querySelectorAll('[data-batch-labels]')) {
+  picker.addEventListener('toggle', () => {
+    if (!picker.open) return;
+    populateLabelPicker(picker);
+    picker.querySelector('[name=newLabels]').focus({ preventScroll: true });
+  });
+  picker.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !picker.open) return;
+    event.stopPropagation();
+    picker.open = false;
+    picker.querySelector('summary').focus({ preventScroll: true });
+  });
+}
+document.addEventListener('history:append', event => {
+  for (const row of event.detail) {
+    for (const entry of row.querySelectorAll('[data-label-entry]')) bindEntryLabels(entry);
+    for (const container of row.querySelectorAll('.feed-text')) renderSectionMath(container);
+  }
+});
+document.addEventListener('click', event => {
+  for (const picker of document.querySelectorAll('.label-add[open]')) {
+    if (!event.composedPath().includes(picker)) picker.open = false;
+  }
+});
