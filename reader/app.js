@@ -187,6 +187,47 @@ for (const zoteroPanel of document.querySelectorAll('[data-zotero-panel]')) {
   } else void refresh();
 }
 
+const modelForm = document.querySelector('[data-model-settings]');
+if (modelForm) {
+  const provider = modelForm.elements.provider;
+  const model = modelForm.elements.model;
+  const base = modelForm.elements.baseUrl;
+  const test = modelForm.querySelector('[data-model-test]');
+  const result = modelForm.querySelector('[data-model-status]');
+  function showProviderFields() {
+    const codex = provider.value === 'codex';
+    const custom = provider.value === 'openai-compatible';
+    for (const row of modelForm.querySelectorAll('[data-model-api]')) row.hidden = codex;
+    modelForm.querySelector('[data-model-base]').hidden = !custom;
+    model.required = base.required = custom;
+    base.disabled = !custom;
+    model.placeholder = provider.value === 'deepseek' ? 'deepseek-flash' : '';
+    test.hidden = codex;
+    result.textContent = '';
+  }
+  provider.addEventListener('change', () => {
+    model.value = '';
+    modelForm.elements.apiKey.value = '';
+    showProviderFields();
+  });
+  showProviderFields();
+  modelForm.addEventListener('submit', async event => {
+    if (event.submitter !== test) return;
+    event.preventDefault();
+    const body = new URLSearchParams(new FormData(modelForm));
+    body.set('action', 'test');
+    test.disabled = true;
+    result.textContent = '正在测试连接…';
+    try {
+      const response = await fetch(modelForm.getAttribute('action'), { method: 'POST', headers: { Accept: 'application/json' }, body });
+      const data = await response.json();
+      if (result.textContent) result.textContent = response.ok ? data.message : data.error;
+    } catch {
+      if (result.textContent) result.textContent = '连接测试未完成，请重试。';
+    } finally { test.disabled = false; }
+  });
+}
+
 const watchSettings = document.querySelector('[data-watch-settings]');
 if (watchSettings) {
   const links = [...watchSettings.querySelectorAll('[data-watch-view]')];
