@@ -55,6 +55,9 @@ await import('./app.js');
 form.addEventListener('input', syncNavigation);
 form.addEventListener('change', syncNavigation);
 form.querySelector('.filter-more').addEventListener('toggle', syncNavigation);
+if (scope !== 'archived') {
+  form.querySelector('[data-filter-labels]')?.addEventListener('change', () => form.requestSubmit());
+}
 syncNavigation();
 
 function historyRange(through, defaultMonths) {
@@ -83,7 +86,7 @@ async function selectRecords() {
   const selected = records.filter(row => (!start || row.date >= start) && (!end || row.date <= end)
     && (!topic || row.topics.includes(topic))
     && (kind !== 'paper' || row.kind === 'paper') && (kind !== 'other' || row.kind !== 'paper')
-    && (scope !== 'archived' || labels.every(label => row.labels.some(value => folded(value) === label)))
+    && labels.every(label => row.labels.some(value => folded(value) === label))
     && targetFields.every(field => row.targets[field]?.includes(params.get(field))));
   return { pageSize, records: selected.map(row => ({ row, score: searchScore(keyword, row.title, row.text) }))
     .filter(hit => hit.score >= 0).sort((a, b) => scope === 'archived' ? 0 : b.score - a.score).map(hit => hit.row) };
