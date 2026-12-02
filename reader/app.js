@@ -220,13 +220,12 @@ const sharedFilters = document.querySelector('[data-shared-filters]');
 if (sharedFilters) {
   const more = sharedFilters.querySelector('.filter-more');
   const tags = sharedFilters.querySelector('.tag-filter');
-  const archiveTags = sharedFilters.querySelector('.archive-tag-filter');
   const listPaths = new Set(['/inbox', '/history', '/archive']);
   const links = [...document.querySelectorAll('.site-nav a, [data-filter-destination]')]
     .filter(link => listPaths.has(new URL(link.href).pathname));
   sharedFilters.addEventListener('formdata', ({ formData }) => {
     formData.set('filterPanel', more.open ? 'open' : 'closed');
-    formData.set('labelPanel', archiveTags || tags?.open ? 'open' : 'closed');
+    formData.set('labelPanel', tags && !tags.hidden ? 'open' : 'closed');
     const project = sharedFilters.elements.project;
     if (project.value && project.selectedOptions[0]?.disabled) formData.set('project', project.value);
     const months = Number(formData.get('months'));
@@ -246,14 +245,13 @@ if (sharedFilters) {
   sharedFilters.addEventListener('input', syncListLinks);
   sharedFilters.addEventListener('change', syncListLinks);
   more.addEventListener('toggle', syncListLinks);
-  tags?.addEventListener('toggle', syncListLinks);
-  archiveTags?.addEventListener('change', event => {
+  tags?.addEventListener('change', event => {
     if (event.target.matches('input[name="label"]')) sharedFilters.requestSubmit();
   });
-  if (archiveTags) document.addEventListener('click', event => {
+  if (tags) document.addEventListener('click', event => {
     const link = event.target.closest('[data-archive-label]');
     if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const option = [...archiveTags.querySelectorAll('input[name="label"]')].find(input => input.value === link.dataset.archiveLabel);
+    const option = [...tags.querySelectorAll('input[name="label"]')].find(input => input.value === link.dataset.archiveLabel);
     if (!option) return;
     event.preventDefault();
     option.checked = true;

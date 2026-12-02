@@ -4,7 +4,6 @@ const scope = document.body.dataset.pagesList;
 const params = new URL(location.href).searchParams;
 const form = document.querySelector('[data-shared-filters]');
 const fields = ['keyword', 'kind', 'topicId', 'organization', 'author', 'project', 'from', 'through'];
-const panels = [['filterPanel', '.filter-more'], ['labelPanel', '.tag-filter']];
 const column = document.querySelector('.listing-column');
 const files = new Map();
 let results = column.querySelector('[data-review-results]');
@@ -46,18 +45,13 @@ for (const name of [...fields, 'months']) {
 for (const field of form.querySelectorAll('input[name="label"]')) {
   field.checked = params.getAll('label').some(label => folded(label) === folded(field.value));
 }
-for (const [name, selector] of panels) {
-  const panel = form.querySelector(selector);
-  if (panel?.tagName === 'DETAILS' && params.has(name)) panel.open = params.get(name) === 'open';
-}
+const moreFilters = form.querySelector('.filter-more');
+if (params.has('filterPanel')) moreFilters.open = params.get('filterPanel') === 'open';
 // Initialize the shared pickers after restoring the static page's URL parameters.
 await import('./app.js');
 form.addEventListener('input', syncNavigation);
 form.addEventListener('change', syncNavigation);
-form.querySelector('.filter-more').addEventListener('toggle', syncNavigation);
-if (scope !== 'archived') {
-  form.querySelector('[data-filter-labels]')?.addEventListener('change', () => form.requestSubmit());
-}
+moreFilters.addEventListener('toggle', syncNavigation);
 syncNavigation();
 
 function historyRange(through, defaultMonths) {
