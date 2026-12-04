@@ -37,7 +37,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { overflow-x: clip; }
-html:has(.listing-page) { scrollbar-gutter: stable; }
+html:has(.listing-page, .agent-launch) { scrollbar-gutter: stable; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.62 var(--font-body); }
 main, .site-nav { max-width: calc(var(--shell) + var(--gutter) * 2); margin-inline: auto; padding-inline: var(--gutter); }
 .listing-page { --shell: 1220px; }
@@ -115,6 +115,12 @@ button:disabled, button.secondary:disabled { color: var(--muted); background: va
 .secondary.danger { color: var(--danger); border-color: var(--danger-border); }
 summary { cursor: pointer; color: var(--accent); }
 .card { margin: 12px 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.manual-archive-card { max-width: 720px; padding: clamp(16px, 3vw, 28px); }
+.manual-archive-form { display: grid; gap: 14px; }
+.manual-archive-form textarea { width: 100%; resize: vertical; }
+.manual-archive-form details > label, .manual-archive-retry > form { margin-top: 10px; }
+.manual-archive-retry, .manual-archive-sources { margin-block: 14px; }
+.manual-archive-warnings { margin: 12px 0; padding: 10px 12px 10px 32px; border-radius: var(--radius); background: var(--subtle); }
 .inline-form { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; }
 
 .edition-date { margin-inline-start: auto; color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -255,23 +261,123 @@ summary { cursor: pointer; color: var(--accent); }
 .picker-choice[aria-pressed="true"] { background: var(--active); font-weight: 650; }
 .picker-empty { margin: 6px 3px 2px; }
 
-.agent-search { margin-bottom: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
-.agent-search > summary {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; list-style: none;
-  padding: 9px 14px; font-weight: 700; color: var(--accent);
+.agent-launch, .agent-preview, .agent-search {
+  position: fixed; inset: auto max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) auto;
+  margin: 0;
 }
-.agent-search > summary::-webkit-details-marker { display: none; }
-.agent-search > summary::before { content: ""; flex: none; border-block: 4px solid transparent; border-inline-start: 6px solid currentColor; }
-.agent-search[open] > summary::before { transform: rotate(90deg); }
-.agent-search > summary:hover { background: var(--active); border-radius: 8px; }
-.agent-search-body { padding: 4px 14px 12px; }
-.agent-search-body form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.agent-search-status { margin-block: 8px 0; color: var(--muted); font-size: 14px; }
-.agent-search-body ol { margin: 10px 0 0; padding-inline-start: 1.6em; }
-.agent-search-body ol:empty { display: none; }
-.agent-search-body li + li { margin-top: 8px; }
-.agent-search-body li a { font-weight: 650; }
-.agent-search-body li p { margin: 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.agent-launch {
+  z-index: 4; display: grid; place-items: center; inline-size: 52px; block-size: 52px; padding: 0;
+  border-radius: 50%; box-shadow: 0 4px 14px var(--shadow);
+}
+.agent-bubble { position: relative; width: 21px; height: 17px; border: 1.5px solid currentColor; border-radius: 7px; }
+.agent-bubble::after {
+  content: ''; position: absolute; inset: auto auto -4px 3px; width: 5px; height: 5px;
+  background: var(--accent); border-block-end: 1.5px solid currentColor; border-inline-start: 1.5px solid currentColor;
+  transform: skewY(-32deg);
+}
+.agent-preview {
+  z-index: 4; visibility: hidden; pointer-events: none;
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px);
+  width: max-content; max-width: min(270px, calc(100% - 36px));
+  padding: 10px 13px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface); box-shadow: 0 5px 16px var(--shadow); font-size: 13px;
+}
+.agent-preview strong { display: block; color: var(--accent); font-size: 13px; }
+.agent-preview span {
+  display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  line-height: 1.45; overflow-wrap: anywhere;
+}
+.agent-launch:focus-visible + .agent-preview { visibility: visible; }
+@media (hover: hover) { .agent-launch:hover + .agent-preview { visibility: visible; } }
+.agent-preview:has(+ .agent-search:popover-open) { visibility: hidden; }
+body:has(.agent-launch) main { padding-block-end: 88px; }
+.agent-search {
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px);
+  width: min(var(--agent-panel-width, clamp(280px, var(--agent-free-width, 0px), 400px)), calc(100% - 36px));
+  height: min(var(--agent-panel-height, 590px), calc(100dvh - 98px));
+  padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 16px;
+  color: var(--ink); background: var(--surface); box-shadow: 0 12px 36px var(--shadow);
+}
+.agent-search:popover-open { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .agent-search.agent-enter:popover-open { animation: agent-open 150ms ease-out; }
+  @keyframes agent-open { from { opacity: 0; transform: translateY(6px); } }
+}
+.agent-heading {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px 6px 14px;
+  background: var(--active); border-bottom: 1px solid var(--line);
+}
+.agent-heading h2 { margin: 0; font-size: 16px; color: var(--accent); }
+.agent-resize {
+  position: absolute; z-index: 1; touch-action: none;
+}
+.agent-resize[data-agent-resize-edge="top"] { inset: 0 0 auto 14px; height: 8px; cursor: ns-resize; }
+.agent-resize[data-agent-resize-edge="left"] { inset: 14px auto 0 0; width: 8px; cursor: ew-resize; }
+.agent-resize[data-agent-resize-edge="corner"] {
+  inset: 0 auto auto 0; width: 14px; height: 14px; min-height: 0; padding: 0;
+  background: transparent; border: 0; cursor: nwse-resize;
+}
+.agent-resize[data-agent-resize-edge="corner"]:not(:disabled):active { background: transparent; }
+.agent-resize:focus-visible { outline-offset: -2px; }
+.agent-collapse {
+  display: grid; place-items: center; flex: none; min-height: 30px; width: 32px; padding: 0;
+  border-color: transparent; color: var(--accent); background: transparent;
+}
+.agent-collapse span { width: 12px; border-top: 2px solid currentColor; }
+.agent-collapse:hover { background: var(--surface); }
+.agent-context { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.agent-context .edition-date { margin-inline-start: 0; }
+.agent-thread { overflow: auto; overscroll-behavior: contain; padding: 18px; font-size: 14px; scrollbar-width: thin; }
+.agent-status { margin: 0 18px 8px; color: var(--danger); font-size: 13px; }
+.agent-welcome { padding-block: 8px; }
+.agent-welcome p { margin: 0; }
+.agent-welcome p:first-child { margin-bottom: 4px; font-size: 18px; font-weight: 650; }
+.agent-welcome p + p { color: var(--muted); }
+.agent-message {
+  width: fit-content; max-width: 91%; margin: 0 0 12px auto; padding: 8px 12px; border-radius: 12px 12px 4px 12px;
+  background: var(--active); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.agent-reply { margin: 0 0 18px; overflow-wrap: anywhere; }
+.agent-reply:last-child { margin-bottom: 0; }
+.agent-reply > p { margin: 0 0 5px; }
+.agent-reply[aria-busy="true"], .agent-results p { color: var(--muted); }
+.agent-results { margin: 8px 0; padding: 0; list-style: none; }
+.agent-results li { padding-block: 9px; border-top: 1px solid var(--line); }
+.agent-results a { font-weight: 650; }
+.agent-results p { margin: 2px 0 0; }
+.agent-composer {
+  --agent-send-hit: 2.5em;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px;
+  margin: 0 12px 12px; padding: 7px; border: 1px solid var(--line); border-radius: 12px;
+  font-size: .875rem; line-height: 1.5;
+}
+.agent-composer.is-multiline { grid-template-columns: minmax(0, 1fr); }
+.agent-composer:focus-within { border-color: var(--focus); }
+.agent-composer textarea {
+  field-sizing: content; width: 100%; min-height: 1lh; max-height: 6lh;
+  padding: 0 .4em; white-space: pre-wrap; overflow-wrap: anywhere;
+  overflow: hidden auto; resize: none; border: 0;
+}
+.agent-composer textarea:placeholder-shown { max-height: 1lh; overflow: hidden; }
+.agent-composer textarea::placeholder { white-space: nowrap; text-overflow: ellipsis; }
+.agent-composer textarea:focus-visible { outline: none; }
+.agent-composer button,
+.agent-composer button:not(:disabled):active { background: transparent; border-color: transparent; }
+.agent-composer button {
+  display: grid; place-items: center; justify-self: end; width: var(--agent-send-hit); height: var(--agent-send-hit);
+  min-height: 0; padding: 0; font: inherit;
+}
+.agent-composer button span {
+  position: relative; width: 2em; height: 2em; border-radius: .5em;
+  color: var(--surface); background: var(--accent);
+}
+.agent-composer button span::before, .agent-composer button span::after { content: ''; position: absolute; }
+.agent-composer button span::before {
+  top: .64em; left: 50%; width: .56em; height: .56em;
+  border-top: .11em solid; border-left: .11em solid; transform: translateX(-50%) rotate(45deg);
+}
+.agent-composer button span::after { top: .64em; left: 50%; height: .75em; border-left: .11em solid; transform: translateX(-50%); }
+.agent-composer button:disabled span { color: var(--muted); background: var(--subtle); }
 .list-batch { position: relative; margin: 0 0 10px; min-width: 0; }
 .list-batch:has(> .actions[hidden]):has(> .status:empty) { margin: 0; }
 .list-batch .status { margin: 3px 0 0; font-size: 13px; }
@@ -338,13 +444,20 @@ summary { cursor: pointer; color: var(--accent); }
 .feed-sources ul { display: flex; flex-wrap: wrap; gap: 4px 12px; list-style: none; margin: 0; padding: 0; min-width: 0; }
 .entry-labels, .applied-labels { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .entry-labels { position: relative; margin-block: 4px 0; }
-.entry-labels .chip { min-height: 30px; padding: 4px 8px; border-radius: 999px; }
+.entry-labels .chip { display: inline-flex; align-items: center; min-height: 30px; padding: 4px 8px; border-radius: var(--radius); }
 .label-text { color: var(--accent); background: var(--surface); border: 1px solid var(--control); font-size: 13px; overflow-wrap: anywhere; }
 a.label-text { text-decoration: none; }
 a.label-text:hover { background: var(--active); text-decoration: underline; }
-.archive-label-group { display: inline-flex; align-items: stretch; min-width: 0; }
-.entry-labels .archive-label-group a { border-start-end-radius: 0; border-end-end-radius: 0; }
-.entry-labels .archive-label-group button { border-inline-start: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
+.label-chip-group { display: inline-flex; position: relative; min-width: 0; max-width: 100%; }
+.label-chip-remove {
+  position: absolute; z-index: 1; inset-block-start: -10px; inset-inline-end: -6px;
+  min-height: 22px; width: 22px; padding: 0; line-height: 1;
+  opacity: 0; pointer-events: none;
+}
+.label-chip-group:is(:hover, :focus-within) .label-chip-remove { opacity: 1; pointer-events: auto; }
+@media (hover: none) {
+  .entry-labels:has(.label-add[open]) .label-chip-remove { opacity: 1; pointer-events: auto; }
+}
 .label-add summary { min-height: 32px; padding: 4px 4px 4px 0; font-size: 13px; list-style: none; }
 .label-picker {
   position: absolute; z-index: 5; top: calc(100% + 4px); inset-inline-start: 0; display: grid;
@@ -527,7 +640,7 @@ a.label-text:hover { background: var(--active); text-decoration: underline; }
   .site-nav a { flex: 1; padding-inline: 4px; }
   .filter-primary { grid-template-columns: minmax(0, 1fr) minmax(92px, .45fr); }
 }
-</style><script src="/ai-infra-news/app.js" defer></script></head><body><header class="masthead"><nav class="site-nav" aria-label="主导航"><strong class="site-brand"><span class="site-mark" aria-hidden="true"></span>AI Infra</strong><a href="/ai-infra-news/inbox/">当日资讯</a><a href="/ai-infra-news/history/">历史资讯</a><a href="/ai-infra-news/archive/">已归档</a></nav></header><main class="detail-page"><div class="page-title"><h1>Arknife，将“指令要求的数据布局”统一纳入跨硬件编译</h1><div class="paper-actions"><a href="https://papers.cool/arxiv/2611.13741" rel="noreferrer">Kimi 预读</a></div></div><div class="paper-meta"><p class="muted">日报收录 2026-11-18</p></div><article class="card revision paper-revision"><header class="revision-header"><div class="revision-meta"><h2>论文简报</h2></div></header><div class="revision-layout has-outline"><nav class="entry-outline" aria-label="本版本章节"><details open><summary>论文评读</summary><ul><li><a href="#section-e221895d9714db2bb2ee058bea55c43ded28cc1982681fae339d861f31ee5947-digest">研究速览</a></li></ul></details><details open><summary>资料与核验</summary><ul><li><a href="#section-e221895d9714db2bb2ee058bea55c43ded28cc1982681fae339d861f31ee5947-original">原文摘要</a></li><li><a href="#section-e221895d9714db2bb2ee058bea55c43ded28cc1982681fae339d861f31ee5947-sources">相关资料</a></li></ul></details></nav><div class="revision-content"><dl class="paper-credits detail-credits"><div><dt>作者</dt><dd>Likai Ma、Renze Chen、Tianqi Li、Yuhao Luo、Youwei Xiao、Size Zheng、Xiuhong Li、Yun Liang</dd></div><div><dt>机构</dt><dd>北京大学、无问芯穹</dd></div></dl><details class="paper-byline"><summary>查看原文作者与机构对应</summary><dl><div><dt>Likai Ma</dt><dd>Peking University</dd></div><div><dt>Renze Chen</dt><dd>Peking University</dd></div><div><dt>Tianqi Li</dt><dd>Peking University</dd></div><div><dt>Yuhao Luo</dt><dd>Peking University</dd></div><div><dt>Youwei Xiao</dt><dd>Peking University</dd></div><div><dt>Size Zheng</dt><dd>Peking University</dd></div><div><dt>Xiuhong Li</dt><dd>Infinigence-AI</dd></div><div><dt>Yun Liang</dt><dd>Peking University</dd></div></dl><p><a href="https://arxiv.org/html/2611.13741v1" rel="noreferrer">v1 原文</a></p></details><section class="entry-section" data-section="digest"><div class="section-heading"><h3 id="section-e221895d9714db2bb2ee058bea55c43ded28cc1982681fae339d861f31ee5947-digest">研究速览</h3></div><div class="section-text"><p>首次提交于 11 月 10 日 16:42:17。通过统一布局代数与全局约束求解，把寄存器、线程及存储空间的布局要求从各后端的局部规则中抽象出来，覆盖 x86、Hexagon 和 NVIDIA GPU。
+</style><script src="/ai-infra-news/app.js" defer></script></head><body><header class="masthead"><nav class="site-nav" aria-label="主导航"><strong class="site-brand"><span class="site-mark" aria-hidden="true"></span>AI Infra</strong><a href="/ai-infra-news/inbox/">当日资讯</a><a href="/ai-infra-news/history/">历史资讯</a><a href="/ai-infra-news/archive/">已归档</a></nav></header><main class="detail-page"><div class="page-title"><h1>Arknife，将“指令要求的数据布局”统一纳入跨硬件编译</h1><div class="paper-actions"><a href="https://papers.cool/arxiv/2611.13741" rel="noreferrer">Kimi 预读</a></div></div><div class="paper-meta"><p class="muted">日报收录 2026-11-18</p><div class="entry-labels" role="group" aria-label="条目标签"><span class="chip label-text">layout opt</span></div></div><article class="card revision paper-revision"><header class="revision-header"><div class="revision-meta"><h2>论文简报</h2></div></header><div class="revision-layout has-outline"><nav class="entry-outline" aria-label="本版本章节"><details open><summary>论文评读</summary><ul><li><a href="#section-e221895d9714db2bb2ee058bea55c43ded28cc1982681fae339d861f31ee5947-digest">研究速览</a></li></ul></details><details open><summary>资料与核验</summary><ul><li><a href="#section-e221895d9714db2bb2ee058bea55c43ded28cc1982681fae339d861f31ee5947-original">原文摘要</a></li><li><a href="#section-e221895d9714db2bb2ee058bea55c43ded28cc1982681fae339d861f31ee5947-sources">相关资料</a></li></ul></details></nav><div class="revision-content"><dl class="paper-credits detail-credits"><div><dt>作者</dt><dd>Likai Ma、Renze Chen、Tianqi Li、Yuhao Luo、Youwei Xiao、Size Zheng、Xiuhong Li、Yun Liang</dd></div><div><dt>机构</dt><dd>北京大学、无问芯穹</dd></div></dl><details class="paper-byline"><summary>查看原文作者与机构对应</summary><dl><div><dt>Likai Ma</dt><dd>Peking University</dd></div><div><dt>Renze Chen</dt><dd>Peking University</dd></div><div><dt>Tianqi Li</dt><dd>Peking University</dd></div><div><dt>Yuhao Luo</dt><dd>Peking University</dd></div><div><dt>Youwei Xiao</dt><dd>Peking University</dd></div><div><dt>Size Zheng</dt><dd>Peking University</dd></div><div><dt>Xiuhong Li</dt><dd>Infinigence-AI</dd></div><div><dt>Yun Liang</dt><dd>Peking University</dd></div></dl><p><a href="https://arxiv.org/html/2611.13741v1" rel="noreferrer">v1 原文</a></p></details><section class="entry-section" data-section="digest"><div class="section-heading"><h3 id="section-e221895d9714db2bb2ee058bea55c43ded28cc1982681fae339d861f31ee5947-digest">研究速览</h3></div><div class="section-text"><p>首次提交于 11 月 10 日 16:42:17。通过统一布局代数与全局约束求解，把寄存器、线程及存储空间的布局要求从各后端的局部规则中抽象出来，覆盖 x86、Hexagon 和 NVIDIA GPU。
 单位与作者：北京大学、无问芯穹；第一作者 Likai Ma，合作者包括 Renze Chen、Size Zheng、Yun Liang。Size Zheng 此前为 Triton-distributed、DITRON 第一作者，Renze Chen、Yun Liang 也参与这些工作；第一作者本人更早的相关代表作，本次尚未可靠核实。
 结果与限制：Xeon Gold 6348、双方 16 线程条件下，九类工作负载相对 oneDNN 几何平均 2.17 倍；A100 上 TF32 GEMM 达 cuBLAS 的 97%。这是特定算子和配置的作者测试，不是完整模型普遍加速；本次未核到明确开源仓库或独立复现。</p></div></section><section class="entry-section paper-abstract"><h3 id="section-e221895d9714db2bb2ee058bea55c43ded28cc1982681fae339d861f31ee5947-original">原文摘要</h3><p lang="en"><strong>Retargetable Compilation for Tensor Kernels via a Unified Layout Abstraction</strong></p><div class="section-text" lang="en"><p>Modern hardware accelerators achieve high performance through specialized instructions coupled with tightly managed memory hierarchies. These instructions impose strict layout requirements on their operands: where tensor fragments reside, how they are organized, and how parallel units access them. Such instruction-visible layout is critical to kernel performance, as it determines whether instructions execute correctly and how much data movement they incur. However, existing compilers either scatter layout requirements across handwritten programs and local scheduling rules, or provide layout representations and conversions specific to a single class of targets. Both approaches expose the same abstraction gap: the absence of a unified model for instruction layout requirements across backends.
   This paper presents Arknife, a retargetable compiler that treats instruction-visible layout as first-class instruction semantics. Its central idea is a constraint-based layout algebra: tensor layouts map logical axes to hardware axes spanning parallel levels and memory spaces. Instruction operands declare layout requirements, and target-provided repairs resolve conflicts. Layouts are then solved globally across the program. ISA-specific layout facts are supplied by target-side instruction descriptions rather than hardcoded in the compiler. Retargeting reuses the layout algebra and solver while defining the new target&#39;s instructions and their operand requirements. We evaluate Arknife across x86 CPU, Hexagon NPU, and NVIDIA A100 GPU. Arknife matches cuBLAS on A100, and on x86 and Hexagon outperforms vendor-optimized libraries by $2.17\times$ and $3.78\times$ and the retargetable compiler MISAAL by $5.08\times$ and $4.53\times$, respectively.</p></div><h4>中文译文</h4><div class="section-text" lang="zh-CN"><p>现代硬件加速器依靠专用指令和严格管理的内存层级实现高性能。这些指令对操作数的布局约束严格，包括张量片段放在哪儿、如何组织、各并行单元如何访问。指令可见布局既决定指令能否正确执行，也决定数据搬运量，因此对内核性能至关重要。但现有编译器往往把布局要求分散在手写程序和局部调度规则中，或使用仅适配单类目标的布局表示和转换。两种做法都缺少能跨后端统一表达指令布局要求的抽象。</p><p>本文提出可重定向编译器 Arknife，将指令可见布局作为一等指令语义。核心是基于约束的布局代数。张量布局把逻辑轴映射到跨并行层级及内存空间的硬件轴。指令操作数声明布局要求，由目标提供的修复规则解决冲突，最后在整个程序中全局求解布局。与 ISA 相关的布局知识放在目标端的指令描述中。切换目标时可复用布局代数和求解器，只需定义新目标的指令及操作数要求。我们在 x86 CPU、Hexagon NPU 和 NVIDIA A100 GPU 上评估 Arknife。A100 上达到 cuBLAS 的表现。在 x86 和 Hexagon 上，相对厂商优化库分别加速 2.17 倍和 3.78 倍，相对可重定向编译器 MISAAL 则分别加速 5.08 倍和 4.53 倍。</p></div><details class="paper-index"><summary>原文章节</summary><ul><li><a href="https://arxiv.org/html/2611.13741v1#S1" rel="noreferrer">1. Introduction</a></li><li><a href="https://arxiv.org/html/2611.13741v1#S2" rel="noreferrer">2. Background and Motivation</a></li><li><a href="https://arxiv.org/html/2611.13741v1#S3" rel="noreferrer">3. Overview</a></li><li><a href="https://arxiv.org/html/2611.13741v1#S4" rel="noreferrer">4. A Layout Algebra for Tensor Programs</a></li><li><a href="https://arxiv.org/html/2611.13741v1#S5" rel="noreferrer">5. Layout-Aware Compilation</a></li><li><a href="https://arxiv.org/html/2611.13741v1#S6" rel="noreferrer">6. Implementation</a></li><li><a href="https://arxiv.org/html/2611.13741v1#S7" rel="noreferrer">7. Evaluation</a></li><li><a href="https://arxiv.org/html/2611.13741v1#S8" rel="noreferrer">8. Related Work</a></li><li><a href="https://arxiv.org/html/2611.13741v1#S9" rel="noreferrer">9. Conclusion</a></li></ul></details></section><section class="entry-section paper-resources"><h3 id="section-e221895d9714db2bb2ee058bea55c43ded28cc1982681fae339d861f31ee5947-sources">相关资料</h3><ul><li><a href="https://arxiv.org/html/2611.13741v1" rel="noreferrer">arXiv · Arknife，将“指令要求的数据布局”统一纳入跨硬件编译</a></li><li><a href="https://arxiv.org/abs/2504.19442" rel="noreferrer">Triton-distributed</a></li><li><a href="https://arxiv.org/abs/2605.02953" rel="noreferrer">DITRON</a></li></ul></section></div></div></article><footer class="reader-footer"><a href="/ai-infra-news/stats/">访问统计</a></footer></main><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6711f3709df14c019c91b31da33f47c3","spa":false}'></script></body></html>

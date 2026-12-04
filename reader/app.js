@@ -1,4 +1,9 @@
 
+        let pageLifetime;
+        function mountPage() {
+          pageLifetime?.abort();
+          const signal = (pageLifetime = new AbortController()).signal;
+          const onPage = (target, type, handler) => target.addEventListener(type, handler, { signal });
 const reviewMessages = {
   archive: '已归档', restore: '已取消归档', delete: '已删除',
 };
@@ -24,7 +29,7 @@ for (const form of document.querySelectorAll('form[data-review]')) {
       const button = batchButtons.find(button => button.value === 'label');
       if (!button.disabled) form.requestSubmit(button);
     });
-    window.addEventListener('pageshow', syncBatchActions);
+    onPage(window, 'pageshow', syncBatchActions);
     syncBatchActions();
   }
   let retry = null;
@@ -81,7 +86,7 @@ for (const form of document.querySelectorAll('form[data-review]')) {
           marked[index].closest('[data-review-row]')?.remove();
         } else failed.push(item.error);
       }
-      if (saved && form.dataset.review === 'detail') {
+      if (saved && form.isConnected && form.dataset.review === 'detail') {
         if (action === 'delete') location.assign(document.querySelector('.site-nav a[href^="/archive"]')?.href ?? '/archive');
         else location.reload();
         return;
@@ -254,7 +259,7 @@ if (watchSettings) {
     history.pushState(null, '', link.href);
     showWatchView();
   });
-  window.addEventListener('popstate', showWatchView);
+  onPage(window, 'popstate', showWatchView);
 }
 
 const sharedFilters = document.querySelector('[data-shared-filters]');
@@ -289,7 +294,7 @@ if (sharedFilters) {
   tags?.addEventListener('change', event => {
     if (event.target.matches('input[name="label"]')) sharedFilters.requestSubmit();
   });
-  if (tags) document.addEventListener('click', event => {
+  if (tags) onPage(document, 'click', event => {
     const link = event.target.closest('[data-archive-label]');
     if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const option = [...tags.querySelectorAll('input[name="label"]')].find(input => input.value === link.dataset.archiveLabel);
@@ -298,53 +303,8 @@ if (sharedFilters) {
     option.checked = true;
     sharedFilters.requestSubmit();
   });
-  window.addEventListener('pageshow', syncListLinks);
+  onPage(window, 'pageshow', syncListLinks);
   syncListLinks();
-}
-
-const agentSearch = document.querySelector('[data-agent-search]');
-if (agentSearch) {
-  const panel = agentSearch.closest('.agent-search');
-  const status = panel.querySelector('[role=status]');
-  const results = panel.querySelector('[data-agent-results]');
-  const button = agentSearch.querySelector('button');
-  agentSearch.addEventListener('submit', async event => {
-    event.preventDefault();
-    if (button.disabled) return;
-    const question = agentSearch.elements.question.value.trim();
-    if (!question) {
-      status.textContent = '请输入检索问题。';
-      return;
-    }
-    button.disabled = true;
-    results.replaceChildren();
-    status.textContent = '正在检索当前筛选范围…';
-    try {
-      const response = await fetch(agentSearch.action, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question }),
-      });
-      const output = await response.json();
-      if (!response.ok) throw new Error(output.error);
-      const params = new URL(agentSearch.action).searchParams;
-      params.delete('scope');
-      for (const item of output.items) {
-        const row = document.createElement('li');
-        const link = document.createElement('a');
-        link.href = '/events/' + encodeURIComponent(item.id) + (params.size ? '?' + params : '');
-        link.textContent = item.title;
-        const reason = document.createElement('p');
-        reason.textContent = item.reason;
-        row.append(link, reason);
-        results.append(row);
-      }
-      const empty = output.items.length ? '' : '未找到直接相关条目。';
-      status.textContent = empty + (output.limited ? '本次仅检查了初筛候选，可缩小范围后再试。' : '');
-    } catch (error) {
-      status.textContent = error.message || '检索失败，请重试。';
-    } finally {
-      button.disabled = false;
-    }
-  });
 }
 
 function setupPicker(control, details) {
@@ -353,7 +313,7 @@ function setupPicker(control, details) {
     details.open = false;
     summary.focus({ preventScroll: true });
   }
-  document.addEventListener('click', event => {
+  onPage(document, 'click', event => {
     if (details.open && !event.composedPath().includes(control)) details.open = false;
   });
   control.addEventListener('keydown', event => {
@@ -587,7 +547,7 @@ function markOutlineLink() {
   }
 }
 if (outlineLinks.length) {
-  window.addEventListener('hashchange', markOutlineLink);
+  onPage(window, 'hashchange', markOutlineLink);
   markOutlineLink();
 }
 
@@ -612,7 +572,7 @@ for (const menu of sectionMenus) {
     summary.focus({ preventScroll: true });
   });
 }
-if (sectionMenus.length) document.addEventListener('click', event => {
+if (sectionMenus.length) onPage(document, 'click', event => {
   for (const menu of sectionMenus) if (!menu.contains(event.target)) menu.open = false;
 });
 
@@ -688,7 +648,7 @@ for (const trigger of document.querySelectorAll('.section-comment')) {
     form.elements.body.focus({ preventScroll: true });
   });
 }
-document.addEventListener('keydown', event => {
+onPage(document, 'keydown', event => {
   if (event.key === 'Escape') closeComments();
 });
 
@@ -787,6 +747,7 @@ function populateLabelPicker(picker) {
 }
 
 function updateLabelChoices(choices) {
+  if (signal.aborted) return;
   knownLabels = choices;
   for (const picker of document.querySelectorAll('.label-add[open]')) populateLabelPicker(picker);
   if (!filterLabels) return;
@@ -808,24 +769,25 @@ function updateLabelChoices(choices) {
 function labelChip(label, entry) {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'chip secondary';
+  button.className = 'label-chip-remove secondary';
   button.dataset.removeLabel = label;
   button.setAttribute('aria-label', '移除标签 ' + label);
-  button.textContent = label + ' ×';
-  if (location.pathname !== '/archive' || !entry.closest('[data-review-row]')) return button;
-  const url = new URL(location.href);
-  url.hash = '';
-  if (!url.searchParams.getAll('label').includes(label)) url.searchParams.append('label', label);
-  url.searchParams.set('labelPanel', 'open');
-  const link = document.createElement('a');
-  link.className = 'chip label-text';
-  link.dataset.archiveLabel = label;
-  link.href = url.href;
-  link.textContent = label;
-  const group = document.createElement('span');
-  group.className = 'archive-label-group';
   button.textContent = '×';
-  group.append(link, button);
+  const filterable = location.pathname === '/archive' && entry.closest('[data-review-row]');
+  const chip = document.createElement(filterable ? 'a' : 'span');
+  chip.className = 'chip label-text';
+  chip.textContent = label;
+  if (filterable) {
+    const url = new URL(location.href);
+    url.hash = '';
+    if (!url.searchParams.getAll('label').includes(label)) url.searchParams.append('label', label);
+    url.searchParams.set('labelPanel', 'open');
+    chip.dataset.archiveLabel = label;
+    chip.href = url.href;
+  }
+  const group = document.createElement('span');
+  group.className = 'label-chip-group';
+  group.append(chip, button);
   return group;
 }
 
@@ -928,14 +890,17 @@ for (const picker of document.querySelectorAll('[data-batch-labels]')) {
     picker.querySelector('summary').focus({ preventScroll: true });
   });
 }
-document.addEventListener('history:append', event => {
+onPage(document, 'history:append', event => {
   for (const row of event.detail) {
     for (const entry of row.querySelectorAll('[data-label-entry]')) bindEntryLabels(entry);
     for (const container of row.querySelectorAll('.feed-text')) renderSectionMath(container);
   }
 });
-document.addEventListener('click', event => {
+onPage(document, 'click', event => {
   for (const picker of document.querySelectorAll('.label-add[open]')) {
     if (!event.composedPath().includes(picker)) picker.open = false;
   }
 });
+
+}
+mountPage();

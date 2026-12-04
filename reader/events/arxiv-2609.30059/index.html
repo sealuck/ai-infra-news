@@ -37,7 +37,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { overflow-x: clip; }
-html:has(.listing-page) { scrollbar-gutter: stable; }
+html:has(.listing-page, .agent-launch) { scrollbar-gutter: stable; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.62 var(--font-body); }
 main, .site-nav { max-width: calc(var(--shell) + var(--gutter) * 2); margin-inline: auto; padding-inline: var(--gutter); }
 .listing-page { --shell: 1220px; }
@@ -115,6 +115,12 @@ button:disabled, button.secondary:disabled { color: var(--muted); background: va
 .secondary.danger { color: var(--danger); border-color: var(--danger-border); }
 summary { cursor: pointer; color: var(--accent); }
 .card { margin: 12px 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.manual-archive-card { max-width: 720px; padding: clamp(16px, 3vw, 28px); }
+.manual-archive-form { display: grid; gap: 14px; }
+.manual-archive-form textarea { width: 100%; resize: vertical; }
+.manual-archive-form details > label, .manual-archive-retry > form { margin-top: 10px; }
+.manual-archive-retry, .manual-archive-sources { margin-block: 14px; }
+.manual-archive-warnings { margin: 12px 0; padding: 10px 12px 10px 32px; border-radius: var(--radius); background: var(--subtle); }
 .inline-form { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; }
 
 .edition-date { margin-inline-start: auto; color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -255,23 +261,123 @@ summary { cursor: pointer; color: var(--accent); }
 .picker-choice[aria-pressed="true"] { background: var(--active); font-weight: 650; }
 .picker-empty { margin: 6px 3px 2px; }
 
-.agent-search { margin-bottom: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
-.agent-search > summary {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; list-style: none;
-  padding: 9px 14px; font-weight: 700; color: var(--accent);
+.agent-launch, .agent-preview, .agent-search {
+  position: fixed; inset: auto max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) auto;
+  margin: 0;
 }
-.agent-search > summary::-webkit-details-marker { display: none; }
-.agent-search > summary::before { content: ""; flex: none; border-block: 4px solid transparent; border-inline-start: 6px solid currentColor; }
-.agent-search[open] > summary::before { transform: rotate(90deg); }
-.agent-search > summary:hover { background: var(--active); border-radius: 8px; }
-.agent-search-body { padding: 4px 14px 12px; }
-.agent-search-body form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.agent-search-status { margin-block: 8px 0; color: var(--muted); font-size: 14px; }
-.agent-search-body ol { margin: 10px 0 0; padding-inline-start: 1.6em; }
-.agent-search-body ol:empty { display: none; }
-.agent-search-body li + li { margin-top: 8px; }
-.agent-search-body li a { font-weight: 650; }
-.agent-search-body li p { margin: 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.agent-launch {
+  z-index: 4; display: grid; place-items: center; inline-size: 52px; block-size: 52px; padding: 0;
+  border-radius: 50%; box-shadow: 0 4px 14px var(--shadow);
+}
+.agent-bubble { position: relative; width: 21px; height: 17px; border: 1.5px solid currentColor; border-radius: 7px; }
+.agent-bubble::after {
+  content: ''; position: absolute; inset: auto auto -4px 3px; width: 5px; height: 5px;
+  background: var(--accent); border-block-end: 1.5px solid currentColor; border-inline-start: 1.5px solid currentColor;
+  transform: skewY(-32deg);
+}
+.agent-preview {
+  z-index: 4; visibility: hidden; pointer-events: none;
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px);
+  width: max-content; max-width: min(270px, calc(100% - 36px));
+  padding: 10px 13px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface); box-shadow: 0 5px 16px var(--shadow); font-size: 13px;
+}
+.agent-preview strong { display: block; color: var(--accent); font-size: 13px; }
+.agent-preview span {
+  display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  line-height: 1.45; overflow-wrap: anywhere;
+}
+.agent-launch:focus-visible + .agent-preview { visibility: visible; }
+@media (hover: hover) { .agent-launch:hover + .agent-preview { visibility: visible; } }
+.agent-preview:has(+ .agent-search:popover-open) { visibility: hidden; }
+body:has(.agent-launch) main { padding-block-end: 88px; }
+.agent-search {
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px);
+  width: min(var(--agent-panel-width, clamp(280px, var(--agent-free-width, 0px), 400px)), calc(100% - 36px));
+  height: min(var(--agent-panel-height, 590px), calc(100dvh - 98px));
+  padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 16px;
+  color: var(--ink); background: var(--surface); box-shadow: 0 12px 36px var(--shadow);
+}
+.agent-search:popover-open { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .agent-search.agent-enter:popover-open { animation: agent-open 150ms ease-out; }
+  @keyframes agent-open { from { opacity: 0; transform: translateY(6px); } }
+}
+.agent-heading {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px 6px 14px;
+  background: var(--active); border-bottom: 1px solid var(--line);
+}
+.agent-heading h2 { margin: 0; font-size: 16px; color: var(--accent); }
+.agent-resize {
+  position: absolute; z-index: 1; touch-action: none;
+}
+.agent-resize[data-agent-resize-edge="top"] { inset: 0 0 auto 14px; height: 8px; cursor: ns-resize; }
+.agent-resize[data-agent-resize-edge="left"] { inset: 14px auto 0 0; width: 8px; cursor: ew-resize; }
+.agent-resize[data-agent-resize-edge="corner"] {
+  inset: 0 auto auto 0; width: 14px; height: 14px; min-height: 0; padding: 0;
+  background: transparent; border: 0; cursor: nwse-resize;
+}
+.agent-resize[data-agent-resize-edge="corner"]:not(:disabled):active { background: transparent; }
+.agent-resize:focus-visible { outline-offset: -2px; }
+.agent-collapse {
+  display: grid; place-items: center; flex: none; min-height: 30px; width: 32px; padding: 0;
+  border-color: transparent; color: var(--accent); background: transparent;
+}
+.agent-collapse span { width: 12px; border-top: 2px solid currentColor; }
+.agent-collapse:hover { background: var(--surface); }
+.agent-context { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.agent-context .edition-date { margin-inline-start: 0; }
+.agent-thread { overflow: auto; overscroll-behavior: contain; padding: 18px; font-size: 14px; scrollbar-width: thin; }
+.agent-status { margin: 0 18px 8px; color: var(--danger); font-size: 13px; }
+.agent-welcome { padding-block: 8px; }
+.agent-welcome p { margin: 0; }
+.agent-welcome p:first-child { margin-bottom: 4px; font-size: 18px; font-weight: 650; }
+.agent-welcome p + p { color: var(--muted); }
+.agent-message {
+  width: fit-content; max-width: 91%; margin: 0 0 12px auto; padding: 8px 12px; border-radius: 12px 12px 4px 12px;
+  background: var(--active); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.agent-reply { margin: 0 0 18px; overflow-wrap: anywhere; }
+.agent-reply:last-child { margin-bottom: 0; }
+.agent-reply > p { margin: 0 0 5px; }
+.agent-reply[aria-busy="true"], .agent-results p { color: var(--muted); }
+.agent-results { margin: 8px 0; padding: 0; list-style: none; }
+.agent-results li { padding-block: 9px; border-top: 1px solid var(--line); }
+.agent-results a { font-weight: 650; }
+.agent-results p { margin: 2px 0 0; }
+.agent-composer {
+  --agent-send-hit: 2.5em;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px;
+  margin: 0 12px 12px; padding: 7px; border: 1px solid var(--line); border-radius: 12px;
+  font-size: .875rem; line-height: 1.5;
+}
+.agent-composer.is-multiline { grid-template-columns: minmax(0, 1fr); }
+.agent-composer:focus-within { border-color: var(--focus); }
+.agent-composer textarea {
+  field-sizing: content; width: 100%; min-height: 1lh; max-height: 6lh;
+  padding: 0 .4em; white-space: pre-wrap; overflow-wrap: anywhere;
+  overflow: hidden auto; resize: none; border: 0;
+}
+.agent-composer textarea:placeholder-shown { max-height: 1lh; overflow: hidden; }
+.agent-composer textarea::placeholder { white-space: nowrap; text-overflow: ellipsis; }
+.agent-composer textarea:focus-visible { outline: none; }
+.agent-composer button,
+.agent-composer button:not(:disabled):active { background: transparent; border-color: transparent; }
+.agent-composer button {
+  display: grid; place-items: center; justify-self: end; width: var(--agent-send-hit); height: var(--agent-send-hit);
+  min-height: 0; padding: 0; font: inherit;
+}
+.agent-composer button span {
+  position: relative; width: 2em; height: 2em; border-radius: .5em;
+  color: var(--surface); background: var(--accent);
+}
+.agent-composer button span::before, .agent-composer button span::after { content: ''; position: absolute; }
+.agent-composer button span::before {
+  top: .64em; left: 50%; width: .56em; height: .56em;
+  border-top: .11em solid; border-left: .11em solid; transform: translateX(-50%) rotate(45deg);
+}
+.agent-composer button span::after { top: .64em; left: 50%; height: .75em; border-left: .11em solid; transform: translateX(-50%); }
+.agent-composer button:disabled span { color: var(--muted); background: var(--subtle); }
 .list-batch { position: relative; margin: 0 0 10px; min-width: 0; }
 .list-batch:has(> .actions[hidden]):has(> .status:empty) { margin: 0; }
 .list-batch .status { margin: 3px 0 0; font-size: 13px; }
@@ -338,13 +444,20 @@ summary { cursor: pointer; color: var(--accent); }
 .feed-sources ul { display: flex; flex-wrap: wrap; gap: 4px 12px; list-style: none; margin: 0; padding: 0; min-width: 0; }
 .entry-labels, .applied-labels { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .entry-labels { position: relative; margin-block: 4px 0; }
-.entry-labels .chip { min-height: 30px; padding: 4px 8px; border-radius: 999px; }
+.entry-labels .chip { display: inline-flex; align-items: center; min-height: 30px; padding: 4px 8px; border-radius: var(--radius); }
 .label-text { color: var(--accent); background: var(--surface); border: 1px solid var(--control); font-size: 13px; overflow-wrap: anywhere; }
 a.label-text { text-decoration: none; }
 a.label-text:hover { background: var(--active); text-decoration: underline; }
-.archive-label-group { display: inline-flex; align-items: stretch; min-width: 0; }
-.entry-labels .archive-label-group a { border-start-end-radius: 0; border-end-end-radius: 0; }
-.entry-labels .archive-label-group button { border-inline-start: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
+.label-chip-group { display: inline-flex; position: relative; min-width: 0; max-width: 100%; }
+.label-chip-remove {
+  position: absolute; z-index: 1; inset-block-start: -10px; inset-inline-end: -6px;
+  min-height: 22px; width: 22px; padding: 0; line-height: 1;
+  opacity: 0; pointer-events: none;
+}
+.label-chip-group:is(:hover, :focus-within) .label-chip-remove { opacity: 1; pointer-events: auto; }
+@media (hover: none) {
+  .entry-labels:has(.label-add[open]) .label-chip-remove { opacity: 1; pointer-events: auto; }
+}
 .label-add summary { min-height: 32px; padding: 4px 4px 4px 0; font-size: 13px; list-style: none; }
 .label-picker {
   position: absolute; z-index: 5; top: calc(100% + 4px); inset-inline-start: 0; display: grid;
@@ -527,4 +640,4 @@ a.label-text:hover { background: var(--active); text-decoration: underline; }
   .site-nav a { flex: 1; padding-inline: 4px; }
   .filter-primary { grid-template-columns: minmax(0, 1fr) minmax(92px, .45fr); }
 }
-</style><script src="/ai-infra-news/app.js" defer></script></head><body><header class="masthead"><nav class="site-nav" aria-label="主导航"><strong class="site-brand"><span class="site-mark" aria-hidden="true"></span>AI Infra</strong><a href="/ai-infra-news/inbox/">当日资讯</a><a href="/ai-infra-news/history/">历史资讯</a><a href="/ai-infra-news/archive/">已归档</a></nav></header><main class="detail-page"><div class="page-title"><h1>KernelOPT v3</h1><div class="paper-actions"><a href="https://papers.cool/arxiv/2609.30059" rel="noreferrer">Kimi 预读</a></div></div><div class="paper-meta"><p class="muted">日报收录 2026-11-23</p></div><article class="card revision paper-revision"><header class="revision-header"><div class="revision-meta"><h2>论文简报</h2></div></header><div class="revision-layout has-outline"><nav class="entry-outline" aria-label="本版本章节"><details open><summary>论文评读</summary><ul><li><a href="#section-98fe1de18b9733307cab2e6c6946732278a7123bf94c06ebb07cd98455ae719a-digest">研究速览</a></li></ul></details><details open><summary>资料与核验</summary><ul><li><a href="#section-98fe1de18b9733307cab2e6c6946732278a7123bf94c06ebb07cd98455ae719a-original">原文摘要</a></li><li><a href="#section-98fe1de18b9733307cab2e6c6946732278a7123bf94c06ebb07cd98455ae719a-sources">相关资料</a></li></ul></details></nav><div class="revision-content"><dl class="paper-credits detail-credits"><div><dt>作者</dt><dd>Aheli Poddar、Sanskar Prasad、Arindam Samanta、Subha Chakraborty、Vishal Goyal、Rohit Singh Rathaur</dd></div><div><dt>机构</dt><dd>Red Hat、PyTorch</dd></div></dl><section class="entry-section" data-section="digest"><div class="section-heading"><h3 id="section-98fe1de18b9733307cab2e6c6946732278a7123bf94c06ebb07cd98455ae719a-digest">研究速览</h3></div><div class="section-text"><p>这是最贴近 Inductor、Triton 和 Helion 的一篇。它分析 Inductor 编译产物里的库调用和生成 kernel，用 profiling 指导改写，再把候选放回模型做数值和性能检查。H200 上对比 torch.compile，KernelBench 单算子、复合算子、模型三级的全样本几何平均加速分别是 1.40×、1.15×、1.07×。这组数字在 v2 已有，v3 进一步说明部分收益来自精度调整或任务特定的代数化简。共同一作 Aheli Poddar、Sanskar Prasad，两人此前直接相关的代表作本次未核实。</p></div></section><section class="entry-section paper-abstract"><h3 id="section-98fe1de18b9733307cab2e6c6946732278a7123bf94c06ebb07cd98455ae719a-original">原文摘要</h3><p lang="en"><strong>KernelOPT: Dispatch-Aware Agentic Search for GPU Kernel Optimization</strong></p><div class="abstract-pair"><p lang="en">Deep learning inference and training performance depends critically on GPU kernel efficiency. Modern compilers such as PyTorch Inductor automatically generate GPU kernels from high-level model code, but frequently underperform expert-written implementations by wide margins. Recent LLM-assisted optimizers explore these opportunities through kernel generation and refinement; yet translating isolated kernel improvements into model-level gains remains a challenge.</p><p lang="zh-CN">深度学习的推理和训练性能很大程度上取决于 GPU 内核的效率。PyTorch Inductor 等现代编译器能从高级模型代码自动生成 GPU 内核，但其性能往往明显落后于专家编写的实现。近期基于大语言模型的优化器尝试生成和改进内核，但如何把单个内核的改进转化为模型级收益，仍是一个挑战。</p></div><div class="abstract-pair"><p lang="en">We present KernelOPT, a profiling-guided multi-agent system for GPU kernel optimization. It inspects generated Triton kernels and external library calls in compiler artifacts to guide synthesis and refinement, then assembles and evaluates the resulting model. Four stages of validation combine execution checks, multi-seed numerical comparison, model-level checking with a float64 fallback and end-to-end performance gating ($γ{=}1.03$). The system supports PyTorch nn.Modules, standalone Triton kernels, and Helion kernels.</p><p lang="zh-CN">我们提出 KernelOPT，一个由性能分析引导的多智能体 GPU 内核优化系统。它检查编译产物中生成的 Triton 内核和外部库调用，据此指导内核生成和改进，再组装并评估优化后的模型。系统分四个阶段做验证，包括执行检查、使用多个随机种子的数值对比、模型级检查（必要时回退到 float64），以及端到端性能门槛（$\gamma=1.03$）。它支持 PyTorch nn.Module、独立 Triton 内核和 Helion 内核。</p></div><div class="abstract-pair"><p lang="en">It is evaluated on all 250 KernelBench problems on NVIDIA H200 which includes 100 single-operator problems (Level1), 100 composite operators (Level2), and 50 model architectures (Level3). KernelOPT achieves geometric mean speedups over torch.compile of 1.40$\times$, 1.15$\times$ and 1.07$\times$ respectively across L1, L2 and L3. Among problems exceeding 1.03$\times$ speedup, the geomeans are 2.54$\times$ (36 L1), 1.84$\times$ (23 L2), and 1.37$\times$ (11 L3). These gains include arithmetic-precision changes and task-specific algebraic simplifications under the evaluated numerical tolerances. The evaluation also reveals discrepancies between isolated kernel improvements and end-to-end performance, motivating model-level measurement alongside kernel-level optimization. Code is available at https://github.com/TorchedHat/KernelOPT.</p><p lang="zh-CN">作者在 NVIDIA H200 上评估了 KernelBench 全部 250 道题，包括 100 个单算子（L1）、100 个复合算子（L2）和 50 个模型架构（L3）。相对 torch.compile，三个层级的几何平均加速比分别是 $1.40\times$、$1.15\times$ 和 $1.07\times$。在加速比超过 $1.03\times$ 的题目中，L1、L2、L3 分别有 36、23、11 道，几何平均加速比分别为 $2.54\times$、$1.84\times$ 和 $1.37\times$。这些收益包含在测试数值容差内调整计算精度和针对特定任务进行代数化简所带来的收益。实验也发现，孤立内核的性能改善与端到端收益存在差异，因此优化内核时还应测量模型级性能。代码公开于 TorchedHat/KernelOPT。</p></div><details class="paper-index"><summary>原文章节</summary><ul><li><a href="https://arxiv.org/html/2609.30059v3#S1" rel="noreferrer">1 Introduction</a></li><li><a href="https://arxiv.org/html/2609.30059v3#S2" rel="noreferrer">2 Related Work</a></li><li><a href="https://arxiv.org/html/2609.30059v3#S3" rel="noreferrer">3 Problem Formulation</a></li><li><a href="https://arxiv.org/html/2609.30059v3#S4" rel="noreferrer">4 Method</a></li><li><a href="https://arxiv.org/html/2609.30059v3#S5" rel="noreferrer">5 Experimental Setup</a></li><li><a href="https://arxiv.org/html/2609.30059v3#S6" rel="noreferrer">6 Results and Discussion</a></li><li><a href="https://arxiv.org/html/2609.30059v3#S7" rel="noreferrer">7 Conclusion</a></li></ul></details></section><section class="entry-section paper-resources"><h3 id="section-98fe1de18b9733307cab2e6c6946732278a7123bf94c06ebb07cd98455ae719a-sources">相关资料</h3><ul><li><a href="https://arxiv.org/html/2609.30059v3" rel="noreferrer">论文 v3</a></li><li><a href="https://arxiv.org/abs/2609.30059v2" rel="noreferrer">v2 对照</a></li><li><a href="https://github.com/TorchedHat/KernelOPT" rel="noreferrer">KernelOPT · 代码仓库</a></li></ul></section></div></div></article><footer class="reader-footer"><a href="/ai-infra-news/stats/">访问统计</a></footer></main><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6711f3709df14c019c91b31da33f47c3","spa":false}'></script></body></html>
+</style><script src="/ai-infra-news/app.js" defer></script></head><body><header class="masthead"><nav class="site-nav" aria-label="主导航"><strong class="site-brand"><span class="site-mark" aria-hidden="true"></span>AI Infra</strong><a href="/ai-infra-news/inbox/">当日资讯</a><a href="/ai-infra-news/history/">历史资讯</a><a href="/ai-infra-news/archive/">已归档</a></nav></header><main class="detail-page"><div class="page-title"><h1>KernelOPT v3</h1><div class="paper-actions"><a href="https://papers.cool/arxiv/2609.30059" rel="noreferrer">Kimi 预读</a></div></div><div class="paper-meta"><p class="muted">日报收录 2026-11-23</p><div class="entry-labels" role="group" aria-label="条目标签"><span class="chip label-text">agent opt</span></div></div><article class="card revision paper-revision"><header class="revision-header"><div class="revision-meta"><h2>论文简报</h2></div></header><div class="revision-layout has-outline"><nav class="entry-outline" aria-label="本版本章节"><details open><summary>论文评读</summary><ul><li><a href="#section-98fe1de18b9733307cab2e6c6946732278a7123bf94c06ebb07cd98455ae719a-digest">研究速览</a></li></ul></details><details open><summary>资料与核验</summary><ul><li><a href="#section-98fe1de18b9733307cab2e6c6946732278a7123bf94c06ebb07cd98455ae719a-original">原文摘要</a></li><li><a href="#section-98fe1de18b9733307cab2e6c6946732278a7123bf94c06ebb07cd98455ae719a-sources">相关资料</a></li></ul></details></nav><div class="revision-content"><dl class="paper-credits detail-credits"><div><dt>作者</dt><dd>Aheli Poddar、Sanskar Prasad、Arindam Samanta、Subha Chakraborty、Vishal Goyal、Rohit Singh Rathaur</dd></div><div><dt>机构</dt><dd>Red Hat、PyTorch</dd></div></dl><section class="entry-section" data-section="digest"><div class="section-heading"><h3 id="section-98fe1de18b9733307cab2e6c6946732278a7123bf94c06ebb07cd98455ae719a-digest">研究速览</h3></div><div class="section-text"><p>这是最贴近 Inductor、Triton 和 Helion 的一篇。它分析 Inductor 编译产物里的库调用和生成 kernel，用 profiling 指导改写，再把候选放回模型做数值和性能检查。H200 上对比 torch.compile，KernelBench 单算子、复合算子、模型三级的全样本几何平均加速分别是 1.40×、1.15×、1.07×。这组数字在 v2 已有，v3 进一步说明部分收益来自精度调整或任务特定的代数化简。共同一作 Aheli Poddar、Sanskar Prasad，两人此前直接相关的代表作本次未核实。</p></div></section><section class="entry-section paper-abstract"><h3 id="section-98fe1de18b9733307cab2e6c6946732278a7123bf94c06ebb07cd98455ae719a-original">原文摘要</h3><p lang="en"><strong>KernelOPT: Dispatch-Aware Agentic Search for GPU Kernel Optimization</strong></p><div class="abstract-pair"><p lang="en">Deep learning inference and training performance depends critically on GPU kernel efficiency. Modern compilers such as PyTorch Inductor automatically generate GPU kernels from high-level model code, but frequently underperform expert-written implementations by wide margins. Recent LLM-assisted optimizers explore these opportunities through kernel generation and refinement; yet translating isolated kernel improvements into model-level gains remains a challenge.</p><p lang="zh-CN">深度学习的推理和训练性能很大程度上取决于 GPU 内核的效率。PyTorch Inductor 等现代编译器能从高级模型代码自动生成 GPU 内核，但其性能往往明显落后于专家编写的实现。近期基于大语言模型的优化器尝试生成和改进内核，但如何把单个内核的改进转化为模型级收益，仍是一个挑战。</p></div><div class="abstract-pair"><p lang="en">We present KernelOPT, a profiling-guided multi-agent system for GPU kernel optimization. It inspects generated Triton kernels and external library calls in compiler artifacts to guide synthesis and refinement, then assembles and evaluates the resulting model. Four stages of validation combine execution checks, multi-seed numerical comparison, model-level checking with a float64 fallback and end-to-end performance gating ($γ{=}1.03$). The system supports PyTorch nn.Modules, standalone Triton kernels, and Helion kernels.</p><p lang="zh-CN">我们提出 KernelOPT，一个由性能分析引导的多智能体 GPU 内核优化系统。它检查编译产物中生成的 Triton 内核和外部库调用，据此指导内核生成和改进，再组装并评估优化后的模型。系统分四个阶段做验证，包括执行检查、使用多个随机种子的数值对比、模型级检查（必要时回退到 float64），以及端到端性能门槛（$\gamma=1.03$）。它支持 PyTorch nn.Module、独立 Triton 内核和 Helion 内核。</p></div><div class="abstract-pair"><p lang="en">It is evaluated on all 250 KernelBench problems on NVIDIA H200 which includes 100 single-operator problems (Level1), 100 composite operators (Level2), and 50 model architectures (Level3). KernelOPT achieves geometric mean speedups over torch.compile of 1.40$\times$, 1.15$\times$ and 1.07$\times$ respectively across L1, L2 and L3. Among problems exceeding 1.03$\times$ speedup, the geomeans are 2.54$\times$ (36 L1), 1.84$\times$ (23 L2), and 1.37$\times$ (11 L3). These gains include arithmetic-precision changes and task-specific algebraic simplifications under the evaluated numerical tolerances. The evaluation also reveals discrepancies between isolated kernel improvements and end-to-end performance, motivating model-level measurement alongside kernel-level optimization. Code is available at https://github.com/TorchedHat/KernelOPT.</p><p lang="zh-CN">作者在 NVIDIA H200 上评估了 KernelBench 全部 250 道题，包括 100 个单算子（L1）、100 个复合算子（L2）和 50 个模型架构（L3）。相对 torch.compile，三个层级的几何平均加速比分别是 $1.40\times$、$1.15\times$ 和 $1.07\times$。在加速比超过 $1.03\times$ 的题目中，L1、L2、L3 分别有 36、23、11 道，几何平均加速比分别为 $2.54\times$、$1.84\times$ 和 $1.37\times$。这些收益包含在测试数值容差内调整计算精度和针对特定任务进行代数化简所带来的收益。实验也发现，孤立内核的性能改善与端到端收益存在差异，因此优化内核时还应测量模型级性能。代码公开于 TorchedHat/KernelOPT。</p></div><details class="paper-index"><summary>原文章节</summary><ul><li><a href="https://arxiv.org/html/2609.30059v3#S1" rel="noreferrer">1 Introduction</a></li><li><a href="https://arxiv.org/html/2609.30059v3#S2" rel="noreferrer">2 Related Work</a></li><li><a href="https://arxiv.org/html/2609.30059v3#S3" rel="noreferrer">3 Problem Formulation</a></li><li><a href="https://arxiv.org/html/2609.30059v3#S4" rel="noreferrer">4 Method</a></li><li><a href="https://arxiv.org/html/2609.30059v3#S5" rel="noreferrer">5 Experimental Setup</a></li><li><a href="https://arxiv.org/html/2609.30059v3#S6" rel="noreferrer">6 Results and Discussion</a></li><li><a href="https://arxiv.org/html/2609.30059v3#S7" rel="noreferrer">7 Conclusion</a></li></ul></details></section><section class="entry-section paper-resources"><h3 id="section-98fe1de18b9733307cab2e6c6946732278a7123bf94c06ebb07cd98455ae719a-sources">相关资料</h3><ul><li><a href="https://arxiv.org/html/2609.30059v3" rel="noreferrer">论文 v3</a></li><li><a href="https://arxiv.org/abs/2609.30059v2" rel="noreferrer">v2 对照</a></li><li><a href="https://github.com/TorchedHat/KernelOPT" rel="noreferrer">KernelOPT · 代码仓库</a></li></ul></section></div></div></article><footer class="reader-footer"><a href="/ai-infra-news/stats/">访问统计</a></footer></main><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6711f3709df14c019c91b31da33f47c3","spa":false}'></script></body></html>

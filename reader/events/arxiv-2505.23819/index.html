@@ -37,7 +37,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { overflow-x: clip; }
-html:has(.listing-page) { scrollbar-gutter: stable; }
+html:has(.listing-page, .agent-launch) { scrollbar-gutter: stable; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.62 var(--font-body); }
 main, .site-nav { max-width: calc(var(--shell) + var(--gutter) * 2); margin-inline: auto; padding-inline: var(--gutter); }
 .listing-page { --shell: 1220px; }
@@ -115,6 +115,12 @@ button:disabled, button.secondary:disabled { color: var(--muted); background: va
 .secondary.danger { color: var(--danger); border-color: var(--danger-border); }
 summary { cursor: pointer; color: var(--accent); }
 .card { margin: 12px 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.manual-archive-card { max-width: 720px; padding: clamp(16px, 3vw, 28px); }
+.manual-archive-form { display: grid; gap: 14px; }
+.manual-archive-form textarea { width: 100%; resize: vertical; }
+.manual-archive-form details > label, .manual-archive-retry > form { margin-top: 10px; }
+.manual-archive-retry, .manual-archive-sources { margin-block: 14px; }
+.manual-archive-warnings { margin: 12px 0; padding: 10px 12px 10px 32px; border-radius: var(--radius); background: var(--subtle); }
 .inline-form { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; }
 
 .edition-date { margin-inline-start: auto; color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -255,23 +261,123 @@ summary { cursor: pointer; color: var(--accent); }
 .picker-choice[aria-pressed="true"] { background: var(--active); font-weight: 650; }
 .picker-empty { margin: 6px 3px 2px; }
 
-.agent-search { margin-bottom: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
-.agent-search > summary {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; list-style: none;
-  padding: 9px 14px; font-weight: 700; color: var(--accent);
+.agent-launch, .agent-preview, .agent-search {
+  position: fixed; inset: auto max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) auto;
+  margin: 0;
 }
-.agent-search > summary::-webkit-details-marker { display: none; }
-.agent-search > summary::before { content: ""; flex: none; border-block: 4px solid transparent; border-inline-start: 6px solid currentColor; }
-.agent-search[open] > summary::before { transform: rotate(90deg); }
-.agent-search > summary:hover { background: var(--active); border-radius: 8px; }
-.agent-search-body { padding: 4px 14px 12px; }
-.agent-search-body form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.agent-search-status { margin-block: 8px 0; color: var(--muted); font-size: 14px; }
-.agent-search-body ol { margin: 10px 0 0; padding-inline-start: 1.6em; }
-.agent-search-body ol:empty { display: none; }
-.agent-search-body li + li { margin-top: 8px; }
-.agent-search-body li a { font-weight: 650; }
-.agent-search-body li p { margin: 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.agent-launch {
+  z-index: 4; display: grid; place-items: center; inline-size: 52px; block-size: 52px; padding: 0;
+  border-radius: 50%; box-shadow: 0 4px 14px var(--shadow);
+}
+.agent-bubble { position: relative; width: 21px; height: 17px; border: 1.5px solid currentColor; border-radius: 7px; }
+.agent-bubble::after {
+  content: ''; position: absolute; inset: auto auto -4px 3px; width: 5px; height: 5px;
+  background: var(--accent); border-block-end: 1.5px solid currentColor; border-inline-start: 1.5px solid currentColor;
+  transform: skewY(-32deg);
+}
+.agent-preview {
+  z-index: 4; visibility: hidden; pointer-events: none;
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px);
+  width: max-content; max-width: min(270px, calc(100% - 36px));
+  padding: 10px 13px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface); box-shadow: 0 5px 16px var(--shadow); font-size: 13px;
+}
+.agent-preview strong { display: block; color: var(--accent); font-size: 13px; }
+.agent-preview span {
+  display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  line-height: 1.45; overflow-wrap: anywhere;
+}
+.agent-launch:focus-visible + .agent-preview { visibility: visible; }
+@media (hover: hover) { .agent-launch:hover + .agent-preview { visibility: visible; } }
+.agent-preview:has(+ .agent-search:popover-open) { visibility: hidden; }
+body:has(.agent-launch) main { padding-block-end: 88px; }
+.agent-search {
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px);
+  width: min(var(--agent-panel-width, clamp(280px, var(--agent-free-width, 0px), 400px)), calc(100% - 36px));
+  height: min(var(--agent-panel-height, 590px), calc(100dvh - 98px));
+  padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 16px;
+  color: var(--ink); background: var(--surface); box-shadow: 0 12px 36px var(--shadow);
+}
+.agent-search:popover-open { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .agent-search.agent-enter:popover-open { animation: agent-open 150ms ease-out; }
+  @keyframes agent-open { from { opacity: 0; transform: translateY(6px); } }
+}
+.agent-heading {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px 6px 14px;
+  background: var(--active); border-bottom: 1px solid var(--line);
+}
+.agent-heading h2 { margin: 0; font-size: 16px; color: var(--accent); }
+.agent-resize {
+  position: absolute; z-index: 1; touch-action: none;
+}
+.agent-resize[data-agent-resize-edge="top"] { inset: 0 0 auto 14px; height: 8px; cursor: ns-resize; }
+.agent-resize[data-agent-resize-edge="left"] { inset: 14px auto 0 0; width: 8px; cursor: ew-resize; }
+.agent-resize[data-agent-resize-edge="corner"] {
+  inset: 0 auto auto 0; width: 14px; height: 14px; min-height: 0; padding: 0;
+  background: transparent; border: 0; cursor: nwse-resize;
+}
+.agent-resize[data-agent-resize-edge="corner"]:not(:disabled):active { background: transparent; }
+.agent-resize:focus-visible { outline-offset: -2px; }
+.agent-collapse {
+  display: grid; place-items: center; flex: none; min-height: 30px; width: 32px; padding: 0;
+  border-color: transparent; color: var(--accent); background: transparent;
+}
+.agent-collapse span { width: 12px; border-top: 2px solid currentColor; }
+.agent-collapse:hover { background: var(--surface); }
+.agent-context { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.agent-context .edition-date { margin-inline-start: 0; }
+.agent-thread { overflow: auto; overscroll-behavior: contain; padding: 18px; font-size: 14px; scrollbar-width: thin; }
+.agent-status { margin: 0 18px 8px; color: var(--danger); font-size: 13px; }
+.agent-welcome { padding-block: 8px; }
+.agent-welcome p { margin: 0; }
+.agent-welcome p:first-child { margin-bottom: 4px; font-size: 18px; font-weight: 650; }
+.agent-welcome p + p { color: var(--muted); }
+.agent-message {
+  width: fit-content; max-width: 91%; margin: 0 0 12px auto; padding: 8px 12px; border-radius: 12px 12px 4px 12px;
+  background: var(--active); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.agent-reply { margin: 0 0 18px; overflow-wrap: anywhere; }
+.agent-reply:last-child { margin-bottom: 0; }
+.agent-reply > p { margin: 0 0 5px; }
+.agent-reply[aria-busy="true"], .agent-results p { color: var(--muted); }
+.agent-results { margin: 8px 0; padding: 0; list-style: none; }
+.agent-results li { padding-block: 9px; border-top: 1px solid var(--line); }
+.agent-results a { font-weight: 650; }
+.agent-results p { margin: 2px 0 0; }
+.agent-composer {
+  --agent-send-hit: 2.5em;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px;
+  margin: 0 12px 12px; padding: 7px; border: 1px solid var(--line); border-radius: 12px;
+  font-size: .875rem; line-height: 1.5;
+}
+.agent-composer.is-multiline { grid-template-columns: minmax(0, 1fr); }
+.agent-composer:focus-within { border-color: var(--focus); }
+.agent-composer textarea {
+  field-sizing: content; width: 100%; min-height: 1lh; max-height: 6lh;
+  padding: 0 .4em; white-space: pre-wrap; overflow-wrap: anywhere;
+  overflow: hidden auto; resize: none; border: 0;
+}
+.agent-composer textarea:placeholder-shown { max-height: 1lh; overflow: hidden; }
+.agent-composer textarea::placeholder { white-space: nowrap; text-overflow: ellipsis; }
+.agent-composer textarea:focus-visible { outline: none; }
+.agent-composer button,
+.agent-composer button:not(:disabled):active { background: transparent; border-color: transparent; }
+.agent-composer button {
+  display: grid; place-items: center; justify-self: end; width: var(--agent-send-hit); height: var(--agent-send-hit);
+  min-height: 0; padding: 0; font: inherit;
+}
+.agent-composer button span {
+  position: relative; width: 2em; height: 2em; border-radius: .5em;
+  color: var(--surface); background: var(--accent);
+}
+.agent-composer button span::before, .agent-composer button span::after { content: ''; position: absolute; }
+.agent-composer button span::before {
+  top: .64em; left: 50%; width: .56em; height: .56em;
+  border-top: .11em solid; border-left: .11em solid; transform: translateX(-50%) rotate(45deg);
+}
+.agent-composer button span::after { top: .64em; left: 50%; height: .75em; border-left: .11em solid; transform: translateX(-50%); }
+.agent-composer button:disabled span { color: var(--muted); background: var(--subtle); }
 .list-batch { position: relative; margin: 0 0 10px; min-width: 0; }
 .list-batch:has(> .actions[hidden]):has(> .status:empty) { margin: 0; }
 .list-batch .status { margin: 3px 0 0; font-size: 13px; }
@@ -338,13 +444,20 @@ summary { cursor: pointer; color: var(--accent); }
 .feed-sources ul { display: flex; flex-wrap: wrap; gap: 4px 12px; list-style: none; margin: 0; padding: 0; min-width: 0; }
 .entry-labels, .applied-labels { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .entry-labels { position: relative; margin-block: 4px 0; }
-.entry-labels .chip { min-height: 30px; padding: 4px 8px; border-radius: 999px; }
+.entry-labels .chip { display: inline-flex; align-items: center; min-height: 30px; padding: 4px 8px; border-radius: var(--radius); }
 .label-text { color: var(--accent); background: var(--surface); border: 1px solid var(--control); font-size: 13px; overflow-wrap: anywhere; }
 a.label-text { text-decoration: none; }
 a.label-text:hover { background: var(--active); text-decoration: underline; }
-.archive-label-group { display: inline-flex; align-items: stretch; min-width: 0; }
-.entry-labels .archive-label-group a { border-start-end-radius: 0; border-end-end-radius: 0; }
-.entry-labels .archive-label-group button { border-inline-start: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
+.label-chip-group { display: inline-flex; position: relative; min-width: 0; max-width: 100%; }
+.label-chip-remove {
+  position: absolute; z-index: 1; inset-block-start: -10px; inset-inline-end: -6px;
+  min-height: 22px; width: 22px; padding: 0; line-height: 1;
+  opacity: 0; pointer-events: none;
+}
+.label-chip-group:is(:hover, :focus-within) .label-chip-remove { opacity: 1; pointer-events: auto; }
+@media (hover: none) {
+  .entry-labels:has(.label-add[open]) .label-chip-remove { opacity: 1; pointer-events: auto; }
+}
 .label-add summary { min-height: 32px; padding: 4px 4px 4px 0; font-size: 13px; list-style: none; }
 .label-picker {
   position: absolute; z-index: 5; top: calc(100% + 4px); inset-inline-start: 0; display: grid;
@@ -527,4 +640,4 @@ a.label-text:hover { background: var(--active); text-decoration: underline; }
   .site-nav a { flex: 1; padding-inline: 4px; }
   .filter-primary { grid-template-columns: minmax(0, 1fr) minmax(92px, .45fr); }
 }
-</style><script src="/ai-infra-news/app.js" defer></script></head><body><header class="masthead"><nav class="site-nav" aria-label="主导航"><strong class="site-brand"><span class="site-mark" aria-hidden="true"></span>AI Infra</strong><a href="/ai-infra-news/inbox/">当日资讯</a><a href="/ai-infra-news/history/">历史资讯</a><a href="/ai-infra-news/archive/">已归档</a></nav></header><main class="detail-page"><div class="page-title"><h1>Linear Layouts 用二元线性代数统一 Triton 张量布局</h1><div class="paper-actions"><a href="https://papers.cool/arxiv/2505.23819" rel="noreferrer">Kimi 预读</a></div></div><article class="card revision paper-revision"><header class="revision-header"><div class="revision-meta"><h2>论文简报</h2></div></header><div class="revision-layout has-outline"><nav class="entry-outline" aria-label="本版本章节"><details open><summary>论文评读</summary><ul><li><a href="#section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-background">作者与研究背景</a></li><li><a href="#section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-problem">研究问题</a></li><li><a href="#section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-contributions">主要贡献</a></li><li><a href="#section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-results">实验结果与边界</a></li><li><a href="#section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-approach">方案机制</a></li></ul></details><details open><summary>资料与核验</summary><ul><li><a href="#section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-original">原文摘要</a></li><li><a href="#section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-sources">相关资料</a></li></ul></details></nav><div class="revision-content"><section class="paper-takeaway"><div class="section-heading"><h3>阅读重点</h3><a href="#section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-results">看结果与边界</a></div><p>同一套线性映射可以描述张量元素落在哪个线程、寄存器或共享内存地址，并直接推导布局转换。</p></section><section class="entry-section" data-section="background"><div class="section-heading"><h3 id="section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-background">作者与研究背景</h3></div><div class="paper-attribution"><dl class="paper-credits detail-credits"><div><dt>作者</dt><dd>Keren Zhou、Mario Lezcano、Adam Goucher、Akhmed Rakhmati、Jeff Niu、Justin Lebar、Pawel Szczerbuk、Peter Bell、Phil Tillet、Thomas Raoux、Zahi Moudallal</dd></div><div><dt>机构</dt><dd>George Mason University、OpenAI</dd></div></dl></div><div class="section-text"><p>v5 署名中，Keren Zhou 同时署名 George Mason University 和 OpenAI，其余作者署名 OpenAI。Zhou 此前在 2024 Triton Conference 主讲 Proton/Interpreter 开发工具，并在 2025 LLVM 研讨会上介绍用于 GPU 内核性能分析的 Proton MLIR 方言。这些工作体现了他在 Triton 编译工具和 GPU 内核分析上的积累。</p></div></section><section class="entry-section" data-section="problem"><div class="section-heading"><h3 id="section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-problem">研究问题</h3></div><div class="section-text"><p>张量元素在寄存器、线程、warp 和线程块中的分布会影响访存和通信。随着布局数增加，逐对编写转换规则的维护成本近似按布局数量的平方增长，也容易在边界条件上出错。</p></div></section><section class="entry-section" data-section="contributions"><div class="section-heading"><h3 id="section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-contributions">主要贡献</h3></div><div class="section-text"><p>用 F₂ 上的线性映射统一描述 Triton 布局，并从映射关系推导通用布局转换。</p><p>把新表示接入 Triton，用于消除冗余布局转换、生成 warp shuffle 和优化共享内存访问。</p></div></section><section class="entry-section" data-section="results"><div class="section-heading"><h3 id="section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-results">实验结果与边界</h3></div><div class="section-text"><p>作者用 21 项 TritonBench 基准的 265 个用例，在 RTX 4090、GH200 和 MI250 上与旧版 Triton 比较，平均加速最高 1.40 倍。MI250 上报告的对比约为 1.00–1.03 倍。 测试口径为 Triton 内核基准，增益随硬件与配置变化。</p></div></section><section class="entry-section" data-section="approach"><div class="section-heading"><h3 id="section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-approach">方案机制</h3></div><div class="section-text"><p>把硬件位置编码展开成比特向量，用二元矩阵映射到逻辑张量坐标。通过组合不同的布局映射确定值的来源和目的位置，再根据涉及的硬件层级选择寄存器重排、warp shuffle 或经共享内存搬运。共享内存布局还可用同一表示描述 swizzle。</p></div></section><section class="entry-section paper-abstract"><h3 id="section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-original">原文摘要</h3><p lang="en"><strong>Linear Layouts: Robust Code Generation of Efficient Tensor Computation Using $\mathbb{F}_2$</strong></p><div class="section-text" lang="en"><p>Efficient tensor computation is a cornerstone of modern deep learning (DL) workloads, yet existing approaches struggle to achieve flexible and performant design and implementation of tensor layouts -- mappings between logical tensors and hardware resources. The increasing complexity of DL algorithms and hardware demands a generic and systematic approach to handling tensor layouts. In this work, we introduce Linear Layouts, a novel approach that models tensor layouts using linear algebra over $\mathbb{F}_2$. By representing tensor layouts as binary matrices acting on the bits of the hardware representation, our approach enables a generic layout definition -- as opposed to the classical case-by-case approach -- and allows for generic layout-to-layout conversions, eliminating the quadratic explosion that plagues existing solutions. We integrate linear layouts with Triton and demonstrate their effectiveness in optimizing individual Triton operators as well as kernels written in Triton. We also show that linear layouts reduce engineering effort in the compiler backend while fixing several bugs in Triton&#39;s legacy layout system.</p></div><h4>中文译文</h4><div class="section-text" lang="zh-CN"><p>高效的张量计算是现代深度学习负载的基础。不过，现有方法难以灵活且高效地设计和实现张量布局，也就是逻辑张量与硬件资源之间的映射。随着深度学习算法和硬件日益复杂，需要一种通用而系统的布局处理方法。</p><p>本文提出 Linear Layouts，用有限域 F₂ 上的线性代数对张量布局建模。把布局表示为作用于硬件表示各比特的二元矩阵后，可以用统一的方式定义布局，不必逐个处理特例，还可以在不同布局之间通用地转换，从而避免旧方案中转换数量的二次增长。</p><p>我们将 Linear Layouts 集成到 Triton 中，展示它如何优化单独的 Triton 算子和用 Triton 编写的内核。我们还发现，线性布局可以降低编译器后端的工程维护成本，并修复 Triton 旧布局系统中的若干缺陷。</p></div></section><section class="entry-section paper-resources"><h3 id="section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-sources">相关资料</h3><ul><li><a href="https://arxiv.org/abs/2505.23819v5" rel="noreferrer">Linear Layouts · arXiv v5</a></li><li><a href="https://arxiv.org/html/2505.23819v5" rel="noreferrer">Linear Layouts · v5 正文及实验</a></li><li><a href="https://www.jokeren.tech/project/triton/" rel="noreferrer">Keren Zhou · Triton 项目和公开报告</a></li></ul></section></div></div></article><footer class="reader-footer"><a href="/ai-infra-news/stats/">访问统计</a></footer></main><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6711f3709df14c019c91b31da33f47c3","spa":false}'></script></body></html>
+</style><script src="/ai-infra-news/app.js" defer></script></head><body><header class="masthead"><nav class="site-nav" aria-label="主导航"><strong class="site-brand"><span class="site-mark" aria-hidden="true"></span>AI Infra</strong><a href="/ai-infra-news/inbox/">当日资讯</a><a href="/ai-infra-news/history/">历史资讯</a><a href="/ai-infra-news/archive/">已归档</a></nav></header><main class="detail-page"><div class="page-title"><h1>Linear Layouts 用二元线性代数统一 Triton 张量布局</h1><div class="paper-actions"><a href="https://papers.cool/arxiv/2505.23819" rel="noreferrer">Kimi 预读</a></div></div><div class="paper-meta"><div class="entry-labels" role="group" aria-label="条目标签"><span class="chip label-text">layout opt</span></div></div><article class="card revision paper-revision"><header class="revision-header"><div class="revision-meta"><h2>论文简报</h2></div></header><div class="revision-layout has-outline"><nav class="entry-outline" aria-label="本版本章节"><details open><summary>论文评读</summary><ul><li><a href="#section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-background">作者与研究背景</a></li><li><a href="#section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-problem">研究问题</a></li><li><a href="#section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-contributions">主要贡献</a></li><li><a href="#section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-results">实验结果与边界</a></li><li><a href="#section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-approach">方案机制</a></li></ul></details><details open><summary>资料与核验</summary><ul><li><a href="#section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-original">原文摘要</a></li><li><a href="#section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-sources">相关资料</a></li></ul></details></nav><div class="revision-content"><section class="paper-takeaway"><div class="section-heading"><h3>阅读重点</h3><a href="#section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-results">看结果与边界</a></div><p>同一套线性映射可以描述张量元素落在哪个线程、寄存器或共享内存地址，并直接推导布局转换。</p></section><section class="entry-section" data-section="background"><div class="section-heading"><h3 id="section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-background">作者与研究背景</h3></div><div class="paper-attribution"><dl class="paper-credits detail-credits"><div><dt>作者</dt><dd>Keren Zhou、Mario Lezcano、Adam Goucher、Akhmed Rakhmati、Jeff Niu、Justin Lebar、Pawel Szczerbuk、Peter Bell、Phil Tillet、Thomas Raoux、Zahi Moudallal</dd></div><div><dt>机构</dt><dd>George Mason University、OpenAI</dd></div></dl></div><div class="section-text"><p>v5 署名中，Keren Zhou 同时署名 George Mason University 和 OpenAI，其余作者署名 OpenAI。Zhou 此前在 2024 Triton Conference 主讲 Proton/Interpreter 开发工具，并在 2025 LLVM 研讨会上介绍用于 GPU 内核性能分析的 Proton MLIR 方言。这些工作体现了他在 Triton 编译工具和 GPU 内核分析上的积累。</p></div></section><section class="entry-section" data-section="problem"><div class="section-heading"><h3 id="section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-problem">研究问题</h3></div><div class="section-text"><p>张量元素在寄存器、线程、warp 和线程块中的分布会影响访存和通信。随着布局数增加，逐对编写转换规则的维护成本近似按布局数量的平方增长，也容易在边界条件上出错。</p></div></section><section class="entry-section" data-section="contributions"><div class="section-heading"><h3 id="section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-contributions">主要贡献</h3></div><div class="section-text"><p>用 F₂ 上的线性映射统一描述 Triton 布局，并从映射关系推导通用布局转换。</p><p>把新表示接入 Triton，用于消除冗余布局转换、生成 warp shuffle 和优化共享内存访问。</p></div></section><section class="entry-section" data-section="results"><div class="section-heading"><h3 id="section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-results">实验结果与边界</h3></div><div class="section-text"><p>作者用 21 项 TritonBench 基准的 265 个用例，在 RTX 4090、GH200 和 MI250 上与旧版 Triton 比较，平均加速最高 1.40 倍。MI250 上报告的对比约为 1.00–1.03 倍。 测试口径为 Triton 内核基准，增益随硬件与配置变化。</p></div></section><section class="entry-section" data-section="approach"><div class="section-heading"><h3 id="section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-approach">方案机制</h3></div><div class="section-text"><p>把硬件位置编码展开成比特向量，用二元矩阵映射到逻辑张量坐标。通过组合不同的布局映射确定值的来源和目的位置，再根据涉及的硬件层级选择寄存器重排、warp shuffle 或经共享内存搬运。共享内存布局还可用同一表示描述 swizzle。</p></div></section><section class="entry-section paper-abstract"><h3 id="section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-original">原文摘要</h3><p lang="en"><strong>Linear Layouts: Robust Code Generation of Efficient Tensor Computation Using $\mathbb{F}_2$</strong></p><div class="section-text" lang="en"><p>Efficient tensor computation is a cornerstone of modern deep learning (DL) workloads, yet existing approaches struggle to achieve flexible and performant design and implementation of tensor layouts -- mappings between logical tensors and hardware resources. The increasing complexity of DL algorithms and hardware demands a generic and systematic approach to handling tensor layouts. In this work, we introduce Linear Layouts, a novel approach that models tensor layouts using linear algebra over $\mathbb{F}_2$. By representing tensor layouts as binary matrices acting on the bits of the hardware representation, our approach enables a generic layout definition -- as opposed to the classical case-by-case approach -- and allows for generic layout-to-layout conversions, eliminating the quadratic explosion that plagues existing solutions. We integrate linear layouts with Triton and demonstrate their effectiveness in optimizing individual Triton operators as well as kernels written in Triton. We also show that linear layouts reduce engineering effort in the compiler backend while fixing several bugs in Triton&#39;s legacy layout system.</p></div><h4>中文译文</h4><div class="section-text" lang="zh-CN"><p>高效的张量计算是现代深度学习负载的基础。不过，现有方法难以灵活且高效地设计和实现张量布局，也就是逻辑张量与硬件资源之间的映射。随着深度学习算法和硬件日益复杂，需要一种通用而系统的布局处理方法。</p><p>本文提出 Linear Layouts，用有限域 F₂ 上的线性代数对张量布局建模。把布局表示为作用于硬件表示各比特的二元矩阵后，可以用统一的方式定义布局，不必逐个处理特例，还可以在不同布局之间通用地转换，从而避免旧方案中转换数量的二次增长。</p><p>我们将 Linear Layouts 集成到 Triton 中，展示它如何优化单独的 Triton 算子和用 Triton 编写的内核。我们还发现，线性布局可以降低编译器后端的工程维护成本，并修复 Triton 旧布局系统中的若干缺陷。</p></div></section><section class="entry-section paper-resources"><h3 id="section-c35086fbe3c2423d3c9f362d4bfcf0f46f8b12521dc98e4ce3b515cae142064e-sources">相关资料</h3><ul><li><a href="https://arxiv.org/abs/2505.23819v5" rel="noreferrer">Linear Layouts · arXiv v5</a></li><li><a href="https://arxiv.org/html/2505.23819v5" rel="noreferrer">Linear Layouts · v5 正文及实验</a></li><li><a href="https://www.jokeren.tech/project/triton/" rel="noreferrer">Keren Zhou · Triton 项目和公开报告</a></li></ul></section></div></div></article><footer class="reader-footer"><a href="/ai-infra-news/stats/">访问统计</a></footer></main><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6711f3709df14c019c91b31da33f47c3","spa":false}'></script></body></html>

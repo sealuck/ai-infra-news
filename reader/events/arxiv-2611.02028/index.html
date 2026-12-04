@@ -37,7 +37,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { overflow-x: clip; }
-html:has(.listing-page) { scrollbar-gutter: stable; }
+html:has(.listing-page, .agent-launch) { scrollbar-gutter: stable; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.62 var(--font-body); }
 main, .site-nav { max-width: calc(var(--shell) + var(--gutter) * 2); margin-inline: auto; padding-inline: var(--gutter); }
 .listing-page { --shell: 1220px; }
@@ -115,6 +115,12 @@ button:disabled, button.secondary:disabled { color: var(--muted); background: va
 .secondary.danger { color: var(--danger); border-color: var(--danger-border); }
 summary { cursor: pointer; color: var(--accent); }
 .card { margin: 12px 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.manual-archive-card { max-width: 720px; padding: clamp(16px, 3vw, 28px); }
+.manual-archive-form { display: grid; gap: 14px; }
+.manual-archive-form textarea { width: 100%; resize: vertical; }
+.manual-archive-form details > label, .manual-archive-retry > form { margin-top: 10px; }
+.manual-archive-retry, .manual-archive-sources { margin-block: 14px; }
+.manual-archive-warnings { margin: 12px 0; padding: 10px 12px 10px 32px; border-radius: var(--radius); background: var(--subtle); }
 .inline-form { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; }
 
 .edition-date { margin-inline-start: auto; color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -255,23 +261,123 @@ summary { cursor: pointer; color: var(--accent); }
 .picker-choice[aria-pressed="true"] { background: var(--active); font-weight: 650; }
 .picker-empty { margin: 6px 3px 2px; }
 
-.agent-search { margin-bottom: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
-.agent-search > summary {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; list-style: none;
-  padding: 9px 14px; font-weight: 700; color: var(--accent);
+.agent-launch, .agent-preview, .agent-search {
+  position: fixed; inset: auto max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) auto;
+  margin: 0;
 }
-.agent-search > summary::-webkit-details-marker { display: none; }
-.agent-search > summary::before { content: ""; flex: none; border-block: 4px solid transparent; border-inline-start: 6px solid currentColor; }
-.agent-search[open] > summary::before { transform: rotate(90deg); }
-.agent-search > summary:hover { background: var(--active); border-radius: 8px; }
-.agent-search-body { padding: 4px 14px 12px; }
-.agent-search-body form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.agent-search-status { margin-block: 8px 0; color: var(--muted); font-size: 14px; }
-.agent-search-body ol { margin: 10px 0 0; padding-inline-start: 1.6em; }
-.agent-search-body ol:empty { display: none; }
-.agent-search-body li + li { margin-top: 8px; }
-.agent-search-body li a { font-weight: 650; }
-.agent-search-body li p { margin: 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.agent-launch {
+  z-index: 4; display: grid; place-items: center; inline-size: 52px; block-size: 52px; padding: 0;
+  border-radius: 50%; box-shadow: 0 4px 14px var(--shadow);
+}
+.agent-bubble { position: relative; width: 21px; height: 17px; border: 1.5px solid currentColor; border-radius: 7px; }
+.agent-bubble::after {
+  content: ''; position: absolute; inset: auto auto -4px 3px; width: 5px; height: 5px;
+  background: var(--accent); border-block-end: 1.5px solid currentColor; border-inline-start: 1.5px solid currentColor;
+  transform: skewY(-32deg);
+}
+.agent-preview {
+  z-index: 4; visibility: hidden; pointer-events: none;
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px);
+  width: max-content; max-width: min(270px, calc(100% - 36px));
+  padding: 10px 13px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface); box-shadow: 0 5px 16px var(--shadow); font-size: 13px;
+}
+.agent-preview strong { display: block; color: var(--accent); font-size: 13px; }
+.agent-preview span {
+  display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  line-height: 1.45; overflow-wrap: anywhere;
+}
+.agent-launch:focus-visible + .agent-preview { visibility: visible; }
+@media (hover: hover) { .agent-launch:hover + .agent-preview { visibility: visible; } }
+.agent-preview:has(+ .agent-search:popover-open) { visibility: hidden; }
+body:has(.agent-launch) main { padding-block-end: 88px; }
+.agent-search {
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 62px);
+  width: min(var(--agent-panel-width, clamp(280px, var(--agent-free-width, 0px), 400px)), calc(100% - 36px));
+  height: min(var(--agent-panel-height, 590px), calc(100dvh - 98px));
+  padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 16px;
+  color: var(--ink); background: var(--surface); box-shadow: 0 12px 36px var(--shadow);
+}
+.agent-search:popover-open { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .agent-search.agent-enter:popover-open { animation: agent-open 150ms ease-out; }
+  @keyframes agent-open { from { opacity: 0; transform: translateY(6px); } }
+}
+.agent-heading {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px 6px 14px;
+  background: var(--active); border-bottom: 1px solid var(--line);
+}
+.agent-heading h2 { margin: 0; font-size: 16px; color: var(--accent); }
+.agent-resize {
+  position: absolute; z-index: 1; touch-action: none;
+}
+.agent-resize[data-agent-resize-edge="top"] { inset: 0 0 auto 14px; height: 8px; cursor: ns-resize; }
+.agent-resize[data-agent-resize-edge="left"] { inset: 14px auto 0 0; width: 8px; cursor: ew-resize; }
+.agent-resize[data-agent-resize-edge="corner"] {
+  inset: 0 auto auto 0; width: 14px; height: 14px; min-height: 0; padding: 0;
+  background: transparent; border: 0; cursor: nwse-resize;
+}
+.agent-resize[data-agent-resize-edge="corner"]:not(:disabled):active { background: transparent; }
+.agent-resize:focus-visible { outline-offset: -2px; }
+.agent-collapse {
+  display: grid; place-items: center; flex: none; min-height: 30px; width: 32px; padding: 0;
+  border-color: transparent; color: var(--accent); background: transparent;
+}
+.agent-collapse span { width: 12px; border-top: 2px solid currentColor; }
+.agent-collapse:hover { background: var(--surface); }
+.agent-context { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+.agent-context .edition-date { margin-inline-start: 0; }
+.agent-thread { overflow: auto; overscroll-behavior: contain; padding: 18px; font-size: 14px; scrollbar-width: thin; }
+.agent-status { margin: 0 18px 8px; color: var(--danger); font-size: 13px; }
+.agent-welcome { padding-block: 8px; }
+.agent-welcome p { margin: 0; }
+.agent-welcome p:first-child { margin-bottom: 4px; font-size: 18px; font-weight: 650; }
+.agent-welcome p + p { color: var(--muted); }
+.agent-message {
+  width: fit-content; max-width: 91%; margin: 0 0 12px auto; padding: 8px 12px; border-radius: 12px 12px 4px 12px;
+  background: var(--active); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.agent-reply { margin: 0 0 18px; overflow-wrap: anywhere; }
+.agent-reply:last-child { margin-bottom: 0; }
+.agent-reply > p { margin: 0 0 5px; }
+.agent-reply[aria-busy="true"], .agent-results p { color: var(--muted); }
+.agent-results { margin: 8px 0; padding: 0; list-style: none; }
+.agent-results li { padding-block: 9px; border-top: 1px solid var(--line); }
+.agent-results a { font-weight: 650; }
+.agent-results p { margin: 2px 0 0; }
+.agent-composer {
+  --agent-send-hit: 2.5em;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px;
+  margin: 0 12px 12px; padding: 7px; border: 1px solid var(--line); border-radius: 12px;
+  font-size: .875rem; line-height: 1.5;
+}
+.agent-composer.is-multiline { grid-template-columns: minmax(0, 1fr); }
+.agent-composer:focus-within { border-color: var(--focus); }
+.agent-composer textarea {
+  field-sizing: content; width: 100%; min-height: 1lh; max-height: 6lh;
+  padding: 0 .4em; white-space: pre-wrap; overflow-wrap: anywhere;
+  overflow: hidden auto; resize: none; border: 0;
+}
+.agent-composer textarea:placeholder-shown { max-height: 1lh; overflow: hidden; }
+.agent-composer textarea::placeholder { white-space: nowrap; text-overflow: ellipsis; }
+.agent-composer textarea:focus-visible { outline: none; }
+.agent-composer button,
+.agent-composer button:not(:disabled):active { background: transparent; border-color: transparent; }
+.agent-composer button {
+  display: grid; place-items: center; justify-self: end; width: var(--agent-send-hit); height: var(--agent-send-hit);
+  min-height: 0; padding: 0; font: inherit;
+}
+.agent-composer button span {
+  position: relative; width: 2em; height: 2em; border-radius: .5em;
+  color: var(--surface); background: var(--accent);
+}
+.agent-composer button span::before, .agent-composer button span::after { content: ''; position: absolute; }
+.agent-composer button span::before {
+  top: .64em; left: 50%; width: .56em; height: .56em;
+  border-top: .11em solid; border-left: .11em solid; transform: translateX(-50%) rotate(45deg);
+}
+.agent-composer button span::after { top: .64em; left: 50%; height: .75em; border-left: .11em solid; transform: translateX(-50%); }
+.agent-composer button:disabled span { color: var(--muted); background: var(--subtle); }
 .list-batch { position: relative; margin: 0 0 10px; min-width: 0; }
 .list-batch:has(> .actions[hidden]):has(> .status:empty) { margin: 0; }
 .list-batch .status { margin: 3px 0 0; font-size: 13px; }
@@ -338,13 +444,20 @@ summary { cursor: pointer; color: var(--accent); }
 .feed-sources ul { display: flex; flex-wrap: wrap; gap: 4px 12px; list-style: none; margin: 0; padding: 0; min-width: 0; }
 .entry-labels, .applied-labels { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .entry-labels { position: relative; margin-block: 4px 0; }
-.entry-labels .chip { min-height: 30px; padding: 4px 8px; border-radius: 999px; }
+.entry-labels .chip { display: inline-flex; align-items: center; min-height: 30px; padding: 4px 8px; border-radius: var(--radius); }
 .label-text { color: var(--accent); background: var(--surface); border: 1px solid var(--control); font-size: 13px; overflow-wrap: anywhere; }
 a.label-text { text-decoration: none; }
 a.label-text:hover { background: var(--active); text-decoration: underline; }
-.archive-label-group { display: inline-flex; align-items: stretch; min-width: 0; }
-.entry-labels .archive-label-group a { border-start-end-radius: 0; border-end-end-radius: 0; }
-.entry-labels .archive-label-group button { border-inline-start: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
+.label-chip-group { display: inline-flex; position: relative; min-width: 0; max-width: 100%; }
+.label-chip-remove {
+  position: absolute; z-index: 1; inset-block-start: -10px; inset-inline-end: -6px;
+  min-height: 22px; width: 22px; padding: 0; line-height: 1;
+  opacity: 0; pointer-events: none;
+}
+.label-chip-group:is(:hover, :focus-within) .label-chip-remove { opacity: 1; pointer-events: auto; }
+@media (hover: none) {
+  .entry-labels:has(.label-add[open]) .label-chip-remove { opacity: 1; pointer-events: auto; }
+}
 .label-add summary { min-height: 32px; padding: 4px 4px 4px 0; font-size: 13px; list-style: none; }
 .label-picker {
   position: absolute; z-index: 5; top: calc(100% + 4px); inset-inline-start: 0; display: grid;
@@ -527,4 +640,4 @@ a.label-text:hover { background: var(--active); text-decoration: underline; }
   .site-nav a { flex: 1; padding-inline: 4px; }
   .filter-primary { grid-template-columns: minmax(0, 1fr) minmax(92px, .45fr); }
 }
-</style><script src="/ai-infra-news/app.js" defer></script></head><body><header class="masthead"><nav class="site-nav" aria-label="主导航"><strong class="site-brand"><span class="site-mark" aria-hidden="true"></span>AI Infra</strong><a href="/ai-infra-news/inbox/">当日资讯</a><a href="/ai-infra-news/history/">历史资讯</a><a href="/ai-infra-news/archive/">已归档</a></nav></header><main class="detail-page"><div class="page-title"><h1>LARK 用 Lean 验证生成的 GPU 内核与 PyTorch 等价</h1><div class="paper-actions"><a href="https://papers.cool/arxiv/2611.02028" rel="noreferrer">Kimi 预读</a></div></div><div class="paper-meta"><p class="muted">日报收录 2026-12-02</p><div class="entry-labels" role="group" aria-label="条目标签"><span class="chip label-text">lean</span><span class="chip label-text">正确性验证</span></div></div><article class="card revision paper-revision"><header class="revision-header"><div class="revision-meta"><h2>论文简报</h2></div></header><div class="revision-layout has-outline"><nav class="entry-outline" aria-label="本版本章节"><details open><summary>论文评读</summary><ul><li><a href="#section-d5041cbedb0014d81821aaf837c7e59dd08e58469807725c3db3b5ee2f0d7fcf-digest">研究速览</a></li></ul></details><details open><summary>资料与核验</summary><ul><li><a href="#section-d5041cbedb0014d81821aaf837c7e59dd08e58469807725c3db3b5ee2f0d7fcf-original">原文摘要</a></li><li><a href="#section-d5041cbedb0014d81821aaf837c7e59dd08e58469807725c3db3b5ee2f0d7fcf-sources">相关资料</a></li></ul></details></nav><div class="revision-content"><section class="paper-takeaway"><div class="section-heading"><h3>阅读重点</h3></div><p>把算子语义验证和生成内核的证明分开复用。</p></section><dl class="paper-credits detail-credits"><div><dt>作者</dt><dd>Zixi Zhang、Jiayi Nie、Haoran Wu、Yujie Yan、Yann Herklotz、Rika Antonova、Robert Mullins、Yiren Zhao、George A. Constantinides、Jianyi Cheng</dd></div><div><dt>机构</dt><dd>Imperial College London、University of Cambridge、Quettaflop AI、University of Edinburgh、EPFL</dd></div></dl><section class="entry-section" data-section="digest"><div class="section-heading"><h3 id="section-d5041cbedb0014d81821aaf837c7e59dd08e58469807725c3db3b5ee2f0d7fcf-digest">研究速览</h3></div><div class="section-text"><p>LARK 在 Lean 4 中建立目标语言的机器及算子语义，让代理拆分并证明内核与 PyTorch 参考实现的功能和内存行为等价。作者报告，抽样的 10 个开源服务框架内核中证明了 9 个，并在另一个发现数据竞争。证明依赖形式化语义及精确算术假设。</p></div></section><section class="entry-section paper-abstract"><h3 id="section-d5041cbedb0014d81821aaf837c7e59dd08e58469807725c3db3b5ee2f0d7fcf-original">原文摘要</h3><p lang="en"><strong>LARK: Lean-Assisted Reasoning for LLM-Generated GPU Kernels</strong></p><div class="abstract-pair"><p lang="en">Efficient GPU kernels are typically low-level and hardware-specific, and LLM agents can now generate them faster than experts can verify. Existing approaches rely on testing, which provides evidence but not a guarantee of correctness. We introduce LARK, an agentic framework that automatically and formally verifies GPU kernels against their PyTorch reference implementations. LARK proves equivalence in functional and memory behavior under exact arithmetic and establishes a new trust boundary: human effort is only needed to verify operator-level Lean semantics ahead of kernel generation time, instead of checking every single line of generated code. LARK formalizes the GPU machine model and the semantics of each operation in Lean 4 once per target language, and the Lean 4 semantics of any incoming kernel is derived from these pre-built definitions. LLM agents then automate the proof in two steps. First, an agent decomposes the whole kernel semantics into smaller segments and Lean 4 verifies this segmentation, which addresses the intractability of proving equivalence for large kernels directly. Second, agents write Lean proofs that each kernel segment matches its high-level PyTorch counterpart. Together, the two steps give whole-program equivalence. We demonstrate that LARK can be used 1) to ensure correctness in existing code-generation agents and 2) to automatically verify human-written kernel libraries. On the KernelCraft GPU tasks, combined with a simple ReAct agent, LARK enables GLM 5.3 to fully verify 10 of 12 Level-1 kernels and Opus 5.5 all 5 Level-2 kernels. Moreover, over 10 production kernels randomly sampled from popular open-source LLM serving frameworks, LARK verifies 9 and identifies a new data race bug in the tenth. We believe LARK represents a significant step toward verifiable code generation in the agentic era.</p><p lang="zh-CN">高效的 GPU 内核通常处于较低的抽象层，并针对特定硬件。如今，大语言模型（LLM）智能体生成这些内核的速度已经超过专家验证它们的速度。现有方法依赖测试，测试可以提供证据，但无法保证正确性。我们提出 LARK，这是一个智能体框架，可以参照 GPU 内核的 PyTorch 参考实现，对这些内核进行自动形式验证。LARK 在精确算术下证明功能和内存行为等价，并建立了新的信任边界。人工只需在生成内核之前核验算子级的 Lean 语义，无需逐行检查每个生成的内核。LARK 为每种目标语言在 Lean 4 中一次性形式化 GPU 机器模型和各项操作的语义，随后利用这些预先建立的定义推导任意输入内核的 Lean 4 语义。LLM 智能体再分两步自动完成证明。首先，智能体将整个内核的语义分解成更小的片段，由 Lean 4 验证这种分解，从而解决直接证明大型内核等价难以处理的问题。其次，智能体编写 Lean 证明，证明各内核片段都与其高层 PyTorch 对应部分一致。这两步共同给出整个程序的等价性证明。我们展示了 LARK 的两种用途，一是为现有代码生成智能体确保正确性，二是自动验证人工编写的内核库。在 KernelCraft 的 GPU 任务上，配合一个简单的 ReAct 智能体，LARK 使 GLM 5.3 完整验证了 12 个 Level-1 内核中的 10 个，使 Opus 5.5 验证了全部 5 个 Level-2 内核。此外，LARK 对从常用开源 LLM 服务框架中随机抽取的 10 个生产内核验证通过了 9 个，并在第 10 个中发现了一个新的数据竞争缺陷。我们认为，LARK 是智能体时代迈向可验证代码生成的重要一步。</p></div></section><section class="entry-section paper-resources"><h3 id="section-d5041cbedb0014d81821aaf837c7e59dd08e58469807725c3db3b5ee2f0d7fcf-sources">相关资料</h3><ul><li><a href="https://arxiv.org/abs/2611.02028v1" rel="noreferrer">arXiv · LARK 用 Lean 验证生成的 GPU 内核与 PyTorch 等价</a></li></ul></section></div></div></article><footer class="reader-footer"><a href="/ai-infra-news/stats/">访问统计</a></footer></main><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6711f3709df14c019c91b31da33f47c3","spa":false}'></script></body></html>
+</style><script src="/ai-infra-news/app.js" defer></script></head><body><header class="masthead"><nav class="site-nav" aria-label="主导航"><strong class="site-brand"><span class="site-mark" aria-hidden="true"></span>AI Infra</strong><a href="/ai-infra-news/inbox/">当日资讯</a><a href="/ai-infra-news/history/">历史资讯</a><a href="/ai-infra-news/archive/">已归档</a></nav></header><main class="detail-page"><div class="page-title"><h1>LARK 用 Lean 验证生成的 GPU 内核与 PyTorch 等价</h1><div class="paper-actions"><a href="https://papers.cool/arxiv/2611.02028" rel="noreferrer">Kimi 预读</a></div></div><div class="paper-meta"><p class="muted">日报收录 2026-12-02</p><div class="entry-labels" role="group" aria-label="条目标签"><span class="chip label-text">formal verification</span><span class="chip label-text">lean</span></div></div><article class="card revision paper-revision"><header class="revision-header"><div class="revision-meta"><h2>论文简报</h2></div></header><div class="revision-layout has-outline"><nav class="entry-outline" aria-label="本版本章节"><details open><summary>论文评读</summary><ul><li><a href="#section-d5041cbedb0014d81821aaf837c7e59dd08e58469807725c3db3b5ee2f0d7fcf-digest">研究速览</a></li></ul></details><details open><summary>资料与核验</summary><ul><li><a href="#section-d5041cbedb0014d81821aaf837c7e59dd08e58469807725c3db3b5ee2f0d7fcf-original">原文摘要</a></li><li><a href="#section-d5041cbedb0014d81821aaf837c7e59dd08e58469807725c3db3b5ee2f0d7fcf-sources">相关资料</a></li></ul></details></nav><div class="revision-content"><section class="paper-takeaway"><div class="section-heading"><h3>阅读重点</h3></div><p>把算子语义验证和生成内核的证明分开复用。</p></section><dl class="paper-credits detail-credits"><div><dt>作者</dt><dd>Zixi Zhang、Jiayi Nie、Haoran Wu、Yujie Yan、Yann Herklotz、Rika Antonova、Robert Mullins、Yiren Zhao、George A. Constantinides、Jianyi Cheng</dd></div><div><dt>机构</dt><dd>Imperial College London、University of Cambridge、Quettaflop AI、University of Edinburgh、EPFL</dd></div></dl><section class="entry-section" data-section="digest"><div class="section-heading"><h3 id="section-d5041cbedb0014d81821aaf837c7e59dd08e58469807725c3db3b5ee2f0d7fcf-digest">研究速览</h3></div><div class="section-text"><p>LARK 在 Lean 4 中建立目标语言的机器及算子语义，让代理拆分并证明内核与 PyTorch 参考实现的功能和内存行为等价。作者报告，抽样的 10 个开源服务框架内核中证明了 9 个，并在另一个发现数据竞争。证明依赖形式化语义及精确算术假设。</p></div></section><section class="entry-section paper-abstract"><h3 id="section-d5041cbedb0014d81821aaf837c7e59dd08e58469807725c3db3b5ee2f0d7fcf-original">原文摘要</h3><p lang="en"><strong>LARK: Lean-Assisted Reasoning for LLM-Generated GPU Kernels</strong></p><div class="abstract-pair"><p lang="en">Efficient GPU kernels are typically low-level and hardware-specific, and LLM agents can now generate them faster than experts can verify. Existing approaches rely on testing, which provides evidence but not a guarantee of correctness. We introduce LARK, an agentic framework that automatically and formally verifies GPU kernels against their PyTorch reference implementations. LARK proves equivalence in functional and memory behavior under exact arithmetic and establishes a new trust boundary: human effort is only needed to verify operator-level Lean semantics ahead of kernel generation time, instead of checking every single line of generated code. LARK formalizes the GPU machine model and the semantics of each operation in Lean 4 once per target language, and the Lean 4 semantics of any incoming kernel is derived from these pre-built definitions. LLM agents then automate the proof in two steps. First, an agent decomposes the whole kernel semantics into smaller segments and Lean 4 verifies this segmentation, which addresses the intractability of proving equivalence for large kernels directly. Second, agents write Lean proofs that each kernel segment matches its high-level PyTorch counterpart. Together, the two steps give whole-program equivalence. We demonstrate that LARK can be used 1) to ensure correctness in existing code-generation agents and 2) to automatically verify human-written kernel libraries. On the KernelCraft GPU tasks, combined with a simple ReAct agent, LARK enables GLM 5.3 to fully verify 10 of 12 Level-1 kernels and Opus 5.5 all 5 Level-2 kernels. Moreover, over 10 production kernels randomly sampled from popular open-source LLM serving frameworks, LARK verifies 9 and identifies a new data race bug in the tenth. We believe LARK represents a significant step toward verifiable code generation in the agentic era.</p><p lang="zh-CN">高效的 GPU 内核通常处于较低的抽象层，并针对特定硬件。如今，大语言模型（LLM）智能体生成这些内核的速度已经超过专家验证它们的速度。现有方法依赖测试，测试可以提供证据，但无法保证正确性。我们提出 LARK，这是一个智能体框架，可以参照 GPU 内核的 PyTorch 参考实现，对这些内核进行自动形式验证。LARK 在精确算术下证明功能和内存行为等价，并建立了新的信任边界。人工只需在生成内核之前核验算子级的 Lean 语义，无需逐行检查每个生成的内核。LARK 为每种目标语言在 Lean 4 中一次性形式化 GPU 机器模型和各项操作的语义，随后利用这些预先建立的定义推导任意输入内核的 Lean 4 语义。LLM 智能体再分两步自动完成证明。首先，智能体将整个内核的语义分解成更小的片段，由 Lean 4 验证这种分解，从而解决直接证明大型内核等价难以处理的问题。其次，智能体编写 Lean 证明，证明各内核片段都与其高层 PyTorch 对应部分一致。这两步共同给出整个程序的等价性证明。我们展示了 LARK 的两种用途，一是为现有代码生成智能体确保正确性，二是自动验证人工编写的内核库。在 KernelCraft 的 GPU 任务上，配合一个简单的 ReAct 智能体，LARK 使 GLM 5.3 完整验证了 12 个 Level-1 内核中的 10 个，使 Opus 5.5 验证了全部 5 个 Level-2 内核。此外，LARK 对从常用开源 LLM 服务框架中随机抽取的 10 个生产内核验证通过了 9 个，并在第 10 个中发现了一个新的数据竞争缺陷。我们认为，LARK 是智能体时代迈向可验证代码生成的重要一步。</p></div></section><section class="entry-section paper-resources"><h3 id="section-d5041cbedb0014d81821aaf837c7e59dd08e58469807725c3db3b5ee2f0d7fcf-sources">相关资料</h3><ul><li><a href="https://arxiv.org/abs/2611.02028v1" rel="noreferrer">arXiv · LARK 用 Lean 验证生成的 GPU 内核与 PyTorch 等价</a></li></ul></section></div></div></article><footer class="reader-footer"><a href="/ai-infra-news/stats/">访问统计</a></footer></main><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6711f3709df14c019c91b31da33f47c3","spa":false}'></script></body></html>
