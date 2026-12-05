@@ -87,8 +87,26 @@ for (const form of document.querySelectorAll('form[data-review]')) {
         } else failed.push(item.error);
       }
       if (saved && form.isConnected && form.dataset.review === 'detail') {
-        if (action === 'delete') location.assign(document.querySelector('.site-nav a[href^="/archive"]')?.href ?? '/archive');
-        else location.reload();
+        if (action === 'delete') {
+          location.assign(document.querySelector('.site-nav a[href^="/archive"]')?.href ?? '/archive');
+          return;
+        }
+        const response = await fetch(location.href, { signal });
+        if (!response.ok) throw new Error(reviewMessages[action] + '，但页面更新失败。');
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const current = document.querySelector('main');
+        const next = page.querySelector('main');
+        if (!next) throw new Error(reviewMessages[action] + '，但页面更新失败。');
+        if (signal.aborted || !form.isConnected) return;
+        const scroll = window.scrollY;
+        const oldRevisions = current.querySelector('.previous-revisions');
+        const newRevisions = next.querySelector('.previous-revisions');
+        if (oldRevisions?.open && newRevisions) newRevisions.open = true;
+        const status = next.querySelector('form[data-review] [role=status]');
+        if (status) status.textContent = reviewMessages[action];
+        current.replaceWith(next);
+        window.scrollTo(0, scroll);
+        mountPage();
         return;
       }
       const remaining = results?.querySelectorAll('[data-review-row]').length;
@@ -148,49 +166,283 @@ if (historyNext) {
   });
 }
 
-for (const zoteroPanel of document.querySelectorAll('[data-zotero-panel]')) {
-  const message = zoteroPanel.querySelector('[role=status]');
-  const save = zoteroPanel.querySelector('button');
-  const eventId = zoteroPanel.dataset.eventId;
-  async function refresh() {
-    try {
-      const response = await fetch('/api/zotero/status?eventId=' + encodeURIComponent(eventId));
-      const state = await response.json();
-      if (!response.ok) throw new Error(state.error);
-      if (state.state === 'saved') {
-        message.textContent = '已保存到 Zotero · 条目标识 ' + state.itemKey;
-        save.disabled = true;
-      } else {
-        const waiting = state.state === 'writing' || state.state === 'uncertain';
-        message.textContent = state.status === 'ready' && !waiting ? '' : (state.lastMessage || state.message);
-        save.textContent = waiting ? '核对 Zotero 条目' : '保存到 Zotero';
-        save.disabled = state.status !== 'ready';
-      }
-    } catch (error) {
-      message.textContent = error.message || '连接检查失败';
-      save.disabled = true;
-    }
-  }
-  save.addEventListener('click', async () => {
-    save.disabled = true;
-    message.textContent = '检查已有条目。如 Zotero 弹出授权窗口，请在那里确认。';
-    try {
-      const response = await fetch('/api/zotero/save', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ eventId }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
-      message.textContent = '已保存到 Zotero · 条目标识 ' + result.itemKey;
-    } catch (error) {
-      await refresh();
-      message.textContent = error.message || '保存失败';
-    }
-  });
-  if (zoteroPanel.tagName === 'DETAILS') {
-    zoteroPanel.addEventListener('toggle', () => { if (zoteroPanel.open) void refresh(); });
-  } else void refresh();
+function selectedTrackingTags(input) {
+  return new Set(new FormData(input.form).getAll('category').map(name => name.toLowerCase()));
 }
+
+const trackingTagChoices = [...(document.getElementById('tracking-tag-names')?.content.querySelectorAll('button') ?? [])];
+const trackingTagName = option => option.dataset.trackingTagOption;
+const trackingTagKey = value => value.normalize('NFKC').trim().toLowerCase();
+
+function updateTrackingTagSuggestions(input) {
+  const query = trackingTagKey(input.value.split(/[,，]/).at(-1));
+  const selected = selectedTrackingTags(input);
+  const matches = trackingTagChoices.filter(option => {
+    const name = trackingTagKey(trackingTagName(option));
+    return !selected.has(name) && (name.includes(query) || trackingTagKey(option.textContent).includes(query));
+  });
+  input.closest('[data-tracking-tag-add]').querySelector('[data-tracking-tag-options]')
+    .replaceChildren(...matches.map(option => option.cloneNode(true)));
+}
+
+function appendTrackingTag(input, name, label, persisted) {
+  const group = input.closest('[data-tracking-tags]');
+  const add = input.closest('[data-tracking-tag-add]');
+  const chip = document.getElementById('tracking-tag-chip').content.firstElementChild.cloneNode(true);
+  chip.querySelector('input').value = name;
+  chip.querySelector('span').textContent = label;
+  chip.querySelector('button').setAttribute('aria-label', '移除' + group.dataset.trackingTags + ' ' + label);
+  chip.toggleAttribute('data-persisted-tracking-tag', persisted);
+  add.before(chip);
+}
+
+function addTrackingTags(input, value) {
+  const selected = selectedTrackingTags(input);
+  const additions = [];
+  for (const piece of value.split(/[,，]/)) {
+    const typed = piece.normalize('NFKC').trim();
+    if (!typed) continue;
+    const key = trackingTagKey(typed);
+    const option = trackingTagChoices.find(choice =>
+      trackingTagKey(trackingTagName(choice)) === key || trackingTagKey(choice.textContent) === key);
+    const name = option ? trackingTagName(option) : typed;
+    if (selected.has(trackingTagKey(name))) continue;
+    additions.push({ name, label: option?.textContent ?? name });
+    selected.add(trackingTagKey(name));
+  }
+  if (!additions.length) return;
+
+  const typed = input.value;
+  const finish = () => {
+    if (input.value === typed) input.value = '';
+    updateTrackingTagSuggestions(input);
+    if (input.closest('[data-tracking-tag-add]').open && document.activeElement === document.body) {
+      input.focus({ preventScroll: true });
+    }
+  };
+  if (!input.form.elements.namedItem('version')) {
+    for (const { name, label } of additions) appendTrackingTag(input, name, label, false);
+    finish();
+    input.focus({ preventScroll: true });
+    return;
+  }
+
+  void updateTrackingTags(input.form, 'add', { values: additions.map(item => item.name) }, (result, badges) => {
+    const created = new Set(result.added);
+    for (const badge of badges?.children ?? []) {
+      const name = badge.dataset.trackingTagKey;
+      if (!created.has(name)) continue;
+      appendTrackingTag(input, name, badge.textContent, true);
+      if (!trackingTagChoices.some(option => trackingTagKey(trackingTagName(option)) === trackingTagKey(name))) {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.dataset.trackingTagOption = name;
+        const wrapper = badges.cloneNode(false);
+        wrapper.append(badge.cloneNode(true));
+        option.append(wrapper);
+        trackingTagChoices.push(option);
+      }
+    }
+    finish();
+  });
+}
+
+function removeTrackingTag(button) {
+  const chip = button.closest('.label-chip-group');
+  const picker = button.closest('[data-tracking-tags]').querySelector('[data-tracking-tag-add] > summary');
+  if (!chip.hasAttribute('data-persisted-tracking-tag')) {
+    chip.remove();
+    picker.focus({ preventScroll: true });
+    return;
+  }
+
+  const restoreFocus = document.activeElement === button;
+  void updateTrackingTags(button.form, 'remove', { category: chip.querySelector('input[name=category]').value }, () => {
+    chip.remove();
+    if (restoreFocus && document.activeElement === document.body) picker.focus({ preventScroll: true });
+  });
+}
+
+async function updateTrackingTags(form, action, change, onSaved) {
+  const section = form.closest('.listing-column');
+  if (section.dataset.saving) return;
+  const status = form.querySelector('[data-settings-status]');
+  const version = form.elements.namedItem('version');
+  const scope = new URL(form.getAttribute('action'), location.href).searchParams.get('tab');
+  const focused = document.activeElement;
+  const controls = [...form.querySelectorAll('[data-remove-tracking-tag], [data-tracking-tag-option], [data-add-tracking-tag]')]
+    .filter(control => !control.disabled);
+  const verb = action === 'add' ? '添加' : '移除';
+  section.dataset.saving = '1';
+  for (const control of controls) control.disabled = true;
+  status.removeAttribute('data-error');
+  status.textContent = '正在' + verb + '…';
+  try {
+    const response = await fetch('/api/settings/tracking-tags/' + action, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
+      body: JSON.stringify({ scope, id: form.elements.namedItem('id').value, version: version.value, ...change }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || '标签' + verb + '失败，请重试。');
+    if (signal.aborted || !form.isConnected) return;
+    version.value = result.version;
+    const summary = form.closest('.settings-row').querySelector(':scope > summary');
+    const previous = summary.querySelector(':scope > .repository-badges');
+    const badges = new DOMParser().parseFromString(result.badges, 'text/html').body.firstElementChild;
+    if (previous && badges) previous.replaceWith(badges);
+    else if (previous) previous.remove();
+    else if (badges) summary.querySelector('strong').after(badges);
+    onSaved(result, badges);
+    status.textContent = '已' + verb;
+  } catch (error) {
+    if (signal.aborted) return;
+    status.dataset.error = '';
+    status.textContent = error instanceof TypeError ? '暂时无法确认' + verb + '结果，请刷新后查看。' : error.message;
+  } finally {
+    for (const control of controls) control.disabled = false;
+    delete section.dataset.saving;
+    if (controls.includes(focused) && focused.isConnected && document.activeElement === document.body) focused.focus({ preventScroll: true });
+  }
+}
+
+onPage(document, 'input', event => {
+  if (event.target.matches('[data-tracking-tag-input]')) updateTrackingTagSuggestions(event.target);
+});
+onPage(document, 'click', event => {
+  const active = document.querySelector('[data-tracking-tag-add][open]');
+  if (active && !active.contains(event.target)) active.open = false;
+  const picker = event.target.closest('[data-tracking-tag-add]');
+  if (picker) {
+    const input = picker.querySelector('[data-tracking-tag-input]');
+    if (!picker.open && event.target.closest('summary')) {
+      updateTrackingTagSuggestions(input);
+      requestAnimationFrame(() => { if (picker.open) input.focus({ preventScroll: true }); });
+    }
+    const option = event.target.closest('[data-tracking-tag-option]');
+    if (option || event.target.closest('[data-add-tracking-tag]'))
+      addTrackingTags(input, option ? trackingTagName(option) : input.value);
+  }
+  const remove = event.target.closest('[data-remove-tracking-tag]');
+  if (remove) removeTrackingTag(remove);
+});
+onPage(document, 'keydown', event => {
+  const picker = event.target.closest('[data-tracking-tag-add][open]');
+  if (!picker || event.isComposing) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    picker.open = false;
+    picker.querySelector('summary').focus();
+  } else if (event.key === 'Enter' && event.target.matches('[data-tracking-tag-input]')) {
+    event.preventDefault();
+    addTrackingTags(event.target, event.target.value);
+  }
+});
+
+onPage(document, 'submit', event => {
+  const confirmation = event.submitter?.dataset.confirmRemove;
+  if (confirmation && !window.confirm(confirmation)) event.preventDefault();
+});
+
+onPage(document, 'submit', async event => {
+  const form = event.target;
+  if (event.defaultPrevented || !form.matches('[data-settings-save]')) return;
+  event.preventDefault();
+  const section = form.closest('.listing-column');
+  if (section.dataset.saving) return;
+  const button = event.submitter;
+  const row = form.closest('details, .settings-candidate');
+  const restoreFocus = document.activeElement === button;
+  const data = new URLSearchParams(button ? new FormData(form, button) : new FormData(form));
+  const status = form.querySelector('[data-settings-status]') ?? form.appendChild(document.createElement('span'));
+  status.classList.add('repository-save-status');
+  status.setAttribute('role', 'status');
+  status.removeAttribute('data-error');
+  status.textContent = '正在保存…';
+  section.dataset.saving = '1';
+  if (button) button.disabled = true;
+  try {
+    const response = await fetch(form.getAttribute('action'), { method: 'POST', body: data, signal });
+    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+    if (signal.aborted || !section.isConnected) return;
+    if (!response.ok) {
+      status.dataset.error = '';
+      status.textContent = page.querySelector('[role=alert]')?.textContent || '保存失败，请重试。';
+      return;
+    }
+    const replacement = page.querySelector('.listing-column');
+    if (!replacement) throw new Error('Missing settings panel');
+    const anchor = [row, row?.nextElementSibling, row?.previousElementSibling].find(item => item?.id && page.getElementById(item.id));
+    const top = anchor?.getBoundingClientRect().top;
+    const scroll = window.scrollY;
+    const saved = row?.id ? page.getElementById(row.id) : null;
+    if (row?.matches('.settings-row') && saved) saved.open = row.open;
+    const focusSaved = restoreFocus && document.activeElement === document.body;
+    section.replaceWith(replacement);
+    if (anchor) window.scrollBy(0, document.getElementById(anchor.id).getBoundingClientRect().top - top);
+    else window.scrollTo(0, scroll);
+    mountPage();
+    if (focusSaved) {
+      const control = saved?.querySelector('button[type=submit]:not(.danger)')
+        ?? (anchor ? document.getElementById(anchor.id)?.querySelector('summary, button') : replacement.querySelector('h2'));
+      if (control) {
+        if (control.matches('h2')) control.tabIndex = -1;
+        control.focus({ preventScroll: true });
+      }
+    }
+  } catch {
+    if (!signal.aborted) {
+      status.dataset.error = '';
+      status.textContent = '暂时无法确认保存结果，请刷新后查看。';
+    }
+  } finally {
+    if (button) button.disabled = false;
+    delete section.dataset.saving;
+    if (restoreFocus && form.isConnected && document.activeElement === document.body) button.focus({ preventScroll: true });
+  }
+});
+
+onPage(document, 'submit', async event => {
+  const form = event.target;
+  if (event.defaultPrevented || !form.matches('[data-manual-prepare], [data-manual-confirm]')) return;
+  event.preventDefault();
+  const button = event.submitter ?? form.querySelector('button[type=submit]');
+  if (button.disabled) return;
+  const confirming = form.hasAttribute('data-manual-confirm');
+  const status = form.querySelector('[role=status]') ?? form.appendChild(document.createElement('p'));
+  status.setAttribute('role', 'status');
+  status.textContent = confirming ? '正在归档…' : '正在读取来源并生成草稿…';
+  const data = new URLSearchParams(new FormData(form));
+  button.disabled = true;
+  try {
+    const response = await fetch(form.getAttribute('action'), {
+      method: 'POST', body: data, signal, headers: { Accept: confirming ? 'application/json' : 'text/html' },
+    });
+    if (response.ok && confirming) {
+      const { location: destination } = await response.json();
+      if (!signal.aborted) location.assign(destination);
+      return;
+    }
+    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+    if (signal.aborted || !form.isConnected) return;
+    if (!response.ok) {
+      status.textContent = page.querySelector('[role=alert]')?.textContent || '提交失败，请重试。';
+      return;
+    }
+    const current = form.closest('.manual-archive-card');
+    const next = page.querySelector('.manual-archive-card');
+    if (!next) throw new Error('Missing archive draft');
+    const top = current.getBoundingClientRect().top;
+    current.replaceWith(next);
+    window.scrollBy(0, next.getBoundingClientRect().top - top);
+    mountPage();
+    next.tabIndex = -1;
+    next.focus({ preventScroll: true });
+  } catch {
+    if (!signal.aborted) status.textContent = '暂时无法确认提交结果，请刷新后查看。';
+  } finally {
+    button.disabled = false;
+  }
+});
 
 const modelForm = document.querySelector('[data-model-settings]');
 if (modelForm) {
@@ -208,11 +460,11 @@ if (modelForm) {
     base.disabled = !custom;
     model.placeholder = provider.value === 'deepseek' ? 'deepseek-flash' : '';
     test.hidden = codex;
-    result.textContent = '';
   }
   provider.addEventListener('change', () => {
     model.value = '';
     modelForm.elements.apiKey.value = '';
+    result.textContent = '';
     showProviderFields();
   });
   showProviderFields();
@@ -722,6 +974,19 @@ function selectedLabelValues(picker) {
 function clearLabelPicker(picker) {
   picker.querySelector('[name=newLabels]').value = '';
   for (const input of picker.querySelectorAll('[data-label-checklist] input:checked')) input.checked = false;
+  filterLabelPicker(picker);
+}
+
+function filterLabelPicker(picker) {
+  const query = picker.querySelector('[name=newLabels]').value.split(/[,，]/).at(-1).trim().toLowerCase();
+  const options = [...picker.querySelectorAll('[data-label-checklist] label')];
+  for (const option of options) {
+    const input = option.querySelector('input');
+    option.hidden = !input.checked && !input.value.toLowerCase().includes(query);
+  }
+  const empty = picker.querySelector('[data-empty-labels]');
+  empty.hidden = options.some(option => !option.hidden);
+  empty.textContent = options.length ? '没有匹配的标签' : knownLabels.length ? '可用标签已全部添加' : '暂无已有标签';
 }
 
 function populateLabelPicker(picker) {
@@ -732,18 +997,22 @@ function populateLabelPicker(picker) {
   const available = knownLabels.filter(label => !applied.has(label));
   checklist.replaceChildren(...available.map(label => {
     const option = document.createElement('label');
+    option.className = 'tag-option';
     const input = document.createElement('input');
     input.type = 'checkbox';
+    input.className = 'visually-hidden';
     input.value = label;
     input.checked = checked.has(label);
     const name = document.createElement('span');
+    name.className = 'category-badge';
     name.textContent = label;
+    let hash = 2166136261;
+    for (const char of label.toLowerCase()) hash = Math.imul(hash ^ char.codePointAt(0), 16777619);
+    name.style.setProperty('--category-hue', (hash >>> 0) % 360);
     option.append(input, name);
     return option;
   }));
-  const empty = picker.querySelector('[data-empty-labels]');
-  empty.hidden = available.length > 0;
-  empty.textContent = knownLabels.length ? '可用标签已全部添加' : '暂无已有标签';
+  filterLabelPicker(picker);
 }
 
 function updateLabelChoices(choices) {
@@ -854,7 +1123,7 @@ function bindEntryLabels(entry) {
     event.preventDefault();
     const labels = selectedLabelValues(picker);
     if (!labels.length) {
-      status.textContent = '请输入新标签或勾选已有标签';
+      status.textContent = '请输入新标签或选择已有标签';
       input.focus({ preventScroll: true });
       return;
     }
@@ -896,11 +1165,57 @@ onPage(document, 'history:append', event => {
     for (const container of row.querySelectorAll('.feed-text')) renderSectionMath(container);
   }
 });
+onPage(document, 'input', event => {
+  const picker = event.target.closest('.label-add');
+  if (!picker) return;
+  if (event.target.matches('[data-label-checklist] input:checked')) {
+    picker.querySelector('[name=newLabels]').value = '';
+  }
+  filterLabelPicker(picker);
+});
 onPage(document, 'click', event => {
   for (const picker of document.querySelectorAll('.label-add[open]')) {
     if (!event.composedPath().includes(picker)) picker.open = false;
   }
 });
+
+for (const setup of document.querySelectorAll('[data-collection-setup]')) {
+  function add(input) {
+    const name = input.dataset.setupInput;
+    const value = input.value.trim();
+    if (!value) return;
+    const list = setup.querySelector('[data-setup-options="' + name + '"]');
+    let choice = Array.from(list.querySelectorAll('input')).find(item => item.name === name && item.value.toLowerCase() === value.toLowerCase());
+    if (!choice) {
+      const label = document.createElement('label');
+      label.className = 'filter-checkbox setup-option';
+      choice = document.createElement('input');
+      choice.type = 'checkbox';
+      choice.name = name;
+      choice.value = value;
+      const nameLabel = document.createElement('span');
+      nameLabel.textContent = value;
+      label.append(choice, nameLabel);
+      list.append(label);
+    }
+    choice.checked = true;
+    input.value = '';
+    input.focus();
+  }
+  for (const button of setup.querySelectorAll('[data-setup-add]')) {
+    const input = setup.querySelector('[data-setup-input="' + button.dataset.setupAdd + '"]');
+    onPage(button, 'click', () => add(input));
+    onPage(input, 'keydown', event => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); add(input); } });
+  }
+  let submitting = false;
+  onPage(setup, 'submit', event => {
+    if (submitting) return event.preventDefault();
+    submitting = true;
+    setup.setAttribute('aria-busy', 'true');
+    setup.querySelector('.setup-status').textContent = event.submitter?.value === 'analyze'
+      ? '正在核验论文并生成采集建议。' : '正在保存采集设置。';
+  });
+}
 
 }
 mountPage();
