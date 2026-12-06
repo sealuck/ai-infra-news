@@ -142,9 +142,14 @@ summary { cursor: pointer; color: var(--accent); }
 .settings-layout { --settings-control-width: 176px; }
 .settings-sidebar { display: grid; gap: 12px; min-width: 0; }
 .settings-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 12px var(--sidebar-inset); }
-.settings-tabs a { display: grid; place-items: center; min-height: 44px; padding: 6px 12px; border-radius: var(--radius); color: var(--ink); text-align: center; text-decoration: none; }
+.settings-tabs a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 6px 12px; border-radius: var(--radius); color: var(--ink); white-space: nowrap; text-decoration: none; }
+.settings-tabs svg { flex: 0 0 auto; inline-size: 16px; block-size: 16px; color: var(--muted); }
 .settings-tabs a:hover { background: var(--subtle); }
 .settings-tabs a[aria-current="page"] { background: var(--active); color: var(--accent); font-weight: 650; }
+.settings-tabs a[aria-current="page"] svg { color: inherit; }
+@media (max-width: 420px) {
+  .settings-tabs a { flex-direction: column; gap: 4px; padding-inline: 4px; }
+}
 .settings-help { align-self: center; margin: 0; color: var(--muted); font-size: 14px; }
 .settings-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; min-height: 40px; margin-bottom: 12px; }
 .settings-section-head h2 { margin: 0; }
@@ -233,6 +238,22 @@ summary { cursor: pointer; color: var(--accent); }
 .tag-option input:checked + .category-badge { color: var(--accent); background: var(--active); }
 .tracking-tag { border: 1px solid var(--accent); font-size: 13px; color: var(--accent); background: var(--active); overflow-wrap: anywhere; }
 .tracking-source { margin: 0; font-size: 14px; }
+.repository-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--muted); font-size: 13px; }
+.repository-scope-options {
+  display: flex; max-inline-size: 100%; gap: 2px; padding: 2px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+}
+.repository-scope-options label { position: relative; cursor: pointer; }
+.repository-scope-options label span {
+  display: grid; place-items: center; min-block-size: 30px; padding: 4px 9px;
+  border-radius: 3px; text-align: center; line-height: 1.35;
+}
+.repository-scope-options label:hover span { background: var(--subtle); }
+.repository-scope-options input:checked + span { color: var(--accent); background: var(--active); font-weight: 650; }
+.repository-scope-options input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: -2px; }
+@media (forced-colors: active) {
+  .repository-scope-options input:checked + span { outline: 1px solid Highlight; outline-offset: -1px; }
+}
 .settings-form { display: grid; gap: 10px; padding: 12px 16px; }
 .settings-fields { display: grid; gap: 8px 12px; }
 .settings-form textarea { width: 100%; resize: vertical; }
@@ -252,24 +273,32 @@ summary { cursor: pointer; color: var(--accent); }
 .settings-save button:last-child { margin-inline-start: auto; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
 .settings-actions button:last-child { margin-inline-start: 0; }
-.model-summary { margin-bottom: 12px; }
+.model-heading { justify-content: flex-start; gap: 4px 10px; }
+.model-heading .model-summary { min-inline-size: 0; padding-block: 2px; font-size: 13px; overflow-wrap: anywhere; }
 .settings-list.model-form { max-inline-size: 680px; gap: 14px; padding: 16px; }
 .setup-form { display: grid; gap: 16px; }
 .setup-form h3 { margin: 0 0 6px; font-size: 16px; }
 .setup-form .settings-help { margin: 0; }
+.setup-inputs > .settings-save { border-top: 0; }
+.setup-inputs .settings-save button { min-inline-size: 6rem; }
 .setup-status:empty { display: none; }
-.setup-add { display: flex; align-items: stretch; gap: 8px; }
-.setup-add input { flex: 1; min-width: 0; }
 .setup-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 6px 16px; }
 .setup-options:empty { display: none; }
 .setup-option { align-items: flex-start; min-width: 0; padding-block: 3px; overflow-wrap: anywhere; }
 .setup-option input { flex: 0 0 auto; margin-top: 3px; }
 .setup-option small, .setup-paper-list small { display: block; color: var(--muted); line-height: 1.5; }
+.setup-option-evidence { margin-inline-start: 25px; overflow-wrap: anywhere; }
+.setup-option-evidence small, .setup-discovery-coverage small { display: block; color: var(--muted); }
+.setup-discovery-coverage { display: grid; gap: 6px; margin: 0; padding-inline-start: 18px; font-size: 14px; }
 .setup-evidence p + p { margin-top: 6px; }
 .setup-paper-list { margin: 10px 0; padding-inline-start: 18px; }
 .setup-paper-list li + li { margin-top: 5px; }
 .model-form > * + * { border-top: 0; }
 .model-form [hidden] { display: none; }
+.model-key-field { display: grid; gap: 4px; min-width: 0; }
+.model-key-heading { display: flex; align-items: baseline; gap: 8px; }
+.model-key-status { color: var(--runtime-ink); font-size: 13px; }
+.model-form [name="apiKey"]::placeholder { color: var(--muted); opacity: 1; }
 .model-form [data-model-status] { flex: 1 1 6em; min-inline-size: 0; overflow-wrap: anywhere; }
 .settings-candidate { padding: 14px 16px; overflow-wrap: anywhere; }
 .candidate-identities { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 8px; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
@@ -280,7 +309,7 @@ summary { cursor: pointer; color: var(--accent); }
 @media (min-width: 860px) {
   .settings-sidebar { position: sticky; top: 16px; }
   .settings-tabs { grid-template-columns: minmax(0, 1fr); }
-  .settings-tabs a { justify-items: start; text-align: start; }
+  .settings-tabs a { justify-content: flex-start; }
 }
 .paper-filter { padding-inline: 8px; min-height: 40px; white-space: nowrap; }
 .filter-more { border-top: 1px solid var(--line); }
@@ -390,7 +419,7 @@ body:has(.agent-launch) main { padding-block-end: 88px; }
 .agent-collapse:hover { background: var(--surface); }
 .agent-context { display: flex; flex-wrap: wrap; gap: 2px 8px; }
 .agent-context .edition-date { margin-inline-start: 0; }
-.agent-thread { overflow: auto; overscroll-behavior: contain; padding: 18px; font-size: 14px; scrollbar-width: thin; }
+.agent-thread { min-inline-size: 0; overflow: auto; overscroll-behavior: contain; padding: 18px; font-size: 14px; scrollbar-width: thin; }
 .agent-status { margin: 0 18px 8px; color: var(--danger); font-size: 13px; }
 .agent-welcome { padding-block: 8px; }
 .agent-welcome p { margin: 0; }
@@ -403,7 +432,34 @@ body:has(.agent-launch) main { padding-block-end: 88px; }
 .agent-reply { margin: 0 0 18px; overflow-wrap: anywhere; }
 .agent-reply:last-child { margin-bottom: 0; }
 .agent-reply > p { margin: 0 0 5px; }
-.agent-reply[aria-busy="true"], .agent-results p { color: var(--muted); }
+.agent-results p, .agent-activity, .agent-activity-status { color: var(--muted); }
+.agent-thread > div + div { margin-top: 18px; }
+.agent-activity, .agent-reply > .agent-activity-status { margin: 0 0 10px; font-size: 13px; }
+.agent-activity summary { width: fit-content; cursor: pointer; }
+.agent-activity summary:hover { color: var(--accent); }
+.agent-activity ol { margin: 6px 0 0; padding: 4px 0 0; border-top: 1px solid var(--line); list-style: none; }
+.agent-activity li { display: flex; justify-content: space-between; gap: 10px; padding-block: 3px; }
+.agent-tool-status { flex-shrink: 0; }
+.agent-turn-error { color: var(--danger); }
+.agent-answer { line-height: 1.65; }
+.agent-answer-plain { white-space: pre-wrap; }
+.agent-answer :is(p, ol, ul, pre, blockquote, .agent-table-scroll) { margin: 0 0 .7em; }
+.agent-answer :is(h1, h2, h3, h4, h5, h6) { margin: 1.05em 0 .35em; line-height: 1.35; font-size: 1.05em; }
+.agent-answer :is(h1, h2) { font-size: 1.16em; }
+.agent-answer > :first-child { margin-top: 0; }
+.agent-answer ol, .agent-answer ul { padding-inline-start: 1.4em; }
+.agent-answer li + li { margin-block-start: .28em; }
+.agent-answer blockquote { background: var(--subtle); border-radius: 5px; padding: .6em .75em; color: var(--muted); }
+.agent-answer blockquote > :last-child { margin-bottom: 0; }
+.agent-answer code { font-size: .91em; background: var(--subtle); border-radius: 4px; padding: .12em .28em; }
+.agent-answer pre { max-width: 100%; overflow-x: auto; background: var(--subtle); border-radius: 5px; padding: .65em .8em; }
+.agent-answer pre code { padding: 0; overflow-wrap: normal; }
+.agent-table-scroll { max-inline-size: 100%; overflow-x: auto; }
+.agent-answer table { inline-size: 100%; border-collapse: collapse; }
+.agent-answer th, .agent-answer td { border: 1px solid var(--line); padding: .25em .6em; text-align: start; }
+.agent-answer th { background: var(--subtle); }
+.agent-citation { white-space: nowrap; }
+.agent-math-display { display: block; max-width: 100%; overflow-x: auto; }
 .agent-results { margin: 8px 0; padding: 0; list-style: none; }
 .agent-results li { padding-block: 9px; border-top: 1px solid var(--line); }
 .agent-results a { font-weight: 650; }
@@ -440,6 +496,8 @@ body:has(.agent-launch) main { padding-block-end: 88px; }
   border-top: .11em solid; border-left: .11em solid; transform: translateX(-50%) rotate(45deg);
 }
 .agent-composer button span::after { top: .64em; left: 50%; height: .75em; border-left: .11em solid; transform: translateX(-50%); }
+.agent-composer button[data-agent-running] span::before { inset: 32%; width: auto; height: auto; border: 0; background: currentColor; transform: none; border-radius: 1px; }
+.agent-composer button[data-agent-running] span::after { content: none; }
 .agent-composer button:disabled span { color: var(--muted); background: var(--subtle); }
 .list-batch { position: relative; margin: 0 0 10px; min-width: 0; }
 .list-batch:has(> .actions[hidden]):has(> .status:empty) { margin: 0; }
@@ -448,6 +506,7 @@ body:has(.agent-launch) main { padding-block-end: 88px; }
 .history-pagination a { display: inline-flex; align-items: center; min-height: 38px; padding: 4px 14px; border: 1px solid var(--control); border-radius: var(--radius); background: var(--surface); text-decoration: none; }
 .history-pagination a:hover { background: var(--active); }
 .history-pagination a[aria-disabled="true"], .history-pagination p { color: var(--muted); font-size: 14px; }
+.history-pagination p:empty { position: absolute; }
 .list-scope { color: var(--muted); font-size: 12px; font-weight: 400; }
 .actions {
   display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap;
@@ -687,4 +746,4 @@ a.label-text:hover { background: var(--active); text-decoration: underline; }
   .site-nav a { flex: 1; padding-inline: 4px; }
   .filter-primary { grid-template-columns: minmax(0, 1fr) minmax(92px, .45fr); }
 }
-</style><script src="/ai-infra-news/app.js" defer></script></head><body><header class="masthead"><nav class="site-nav" aria-label="主导航"><strong class="site-brand"><span class="site-mark" aria-hidden="true"></span>AI Infra</strong><a href="/ai-infra-news/inbox/">当日资讯</a><a href="/ai-infra-news/history/">历史资讯</a><a href="/ai-infra-news/archive/">已归档</a></nav></header><main class="detail-page"><div class="page-title"><h1>TensorLean 用 Lean 验证生产 GPU 内核的 PTX</h1><div class="paper-actions"><a href="https://papers.cool/arxiv/2612.05654" rel="noreferrer">Kimi 预读</a></div></div><div class="paper-meta"><p class="muted">日报收录 2026-12-04（本期新增）</p></div><article class="card revision paper-revision"><header class="revision-header"><div class="revision-meta"><h2>论文简报</h2></div></header><div class="revision-layout has-outline"><nav class="entry-outline" aria-label="本版本章节"><details open><summary>论文评读</summary><ul><li><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-background">作者与研究背景</a></li><li><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-problem">研究问题</a></li><li><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-contributions">主要贡献</a></li><li><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-results">实验结果与边界</a></li><li><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-approach">方案机制</a></li><li><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-versionDelta">版本变化</a></li></ul></details><details open><summary>资料与核验</summary><ul><li><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-original">原文摘要</a></li><li><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-sources">相关资料</a></li></ul></details></nav><div class="revision-content"><section class="paper-takeaway"><div class="section-heading"><h3>阅读重点</h3><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-results">看结果与边界</a></div><p>把检查放到编译后的 PTX，可以直接核对真实内核的并发行为和浮点误差。</p></section><section class="entry-section" data-section="background"><div class="section-heading"><h3 id="section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-background">作者与研究背景</h3></div><div class="paper-attribution"><dl class="paper-credits detail-credits"><div><dt>作者</dt><dd>Wei Qiang、Ganxiang Yang、Yi Rong、Ronghui Gu</dd></div><div><dt>机构</dt><dd>Columbia University、CertiK</dd></div></dl></div><div class="section-text"><p>Wei Qiang 和 Ganxiang Yang 在本文并列第一作者，二人与第三作者 Yi Rong 也在 ASPLOS 2026 的 Spoq2 论文中并列第一作者。Spoq2 通过拆分证明条件让 SMT 求解器处理未修改的系统软件，TensorLean 将类似的证明分解用于生产 GPU 内核。本文前三位作者署名哥伦比亚大学，Ronghui Gu 同时署名哥伦比亚大学和 CertiK。</p></div></section><section class="entry-section" data-section="problem"><div class="section-heading"><h3 id="section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-problem">研究问题</h3></div><div class="section-text"><p>同一个张量算子可编译出许多面向不同精度、布局和调度的内核实例。按各实例分别编写 PTX 级规约，人工成本高，也很难覆盖并发和浮点误差。</p></div></section><section class="entry-section" data-section="contributions"><div class="section-heading"><h3 id="section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-contributions">主要贡献</h3></div><div class="section-text"><p>在 Lean 4 中实现 PTX 语义与可靠性证明。张量规约可跨同一算子的内核实现和编译实例复用。</p><p>自动推导部分分块循环不变量，并允许用断言提示拆分证明目标。</p></div></section><section class="entry-section" data-section="results"><div class="section-heading"><h3 id="section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-results">实验结果与边界</h3></div><div class="section-text"><p>论文报告在 2,078 个实例中证明了 1,180 个，并发现 66 种此前未知的正确性缺陷。 样本覆盖 FlashAttention-2、-3、-4、DeepSeek DeepGEMM 和 LinkedIn Liger Kernel 的 143 个内核。缺陷数按论文口径去重。</p><p>证明依赖内核规约以及启动时满足规约前置条件。 当前范围为执行确定性数学函数的单张 NVIDIA GPU PTX 内核，多 GPU 通信和随机采样超出覆盖范围。</p></div></section><section class="entry-section" data-section="approach"><div class="section-heading"><h3 id="section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-approach">方案机制</h3></div><div class="section-text"><p>用可复用的张量规约描述预期输入输出，在编译后的 PTX 上构造符号先行关系图，证明无数据竞争和终止性。再用 SMT 求解器验证实数语义下的功能正确性，以归纳舍入误差界把结论扩展到浮点执行。</p></div></section><section class="entry-section" data-section="versionDelta"><div class="section-heading"><h3 id="section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-versionDelta">版本变化</h3></div><div class="section-text"><p>11 月的项目预告报告了 149 个实例中的初步结果。12 月公开的 arXiv v1 补齐了完整证明方法和 2,078 个实例的评估。</p></div></section><section class="entry-section paper-abstract"><h3 id="section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-original">原文摘要</h3><p lang="en"><strong>TensorLean: Formal Verification of Production GPU Kernels</strong></p><div class="abstract-pair"><p lang="en">GPU kernels are the computational core of modern AI, yet a single correctness bug can silently corrupt frontier models and ML frameworks, putting training and inference at risk. Formal verification promises correctness across all inputs, launch configurations, and schedules, but it has never reached production GPU kernels. We present TensorLean, the first framework to formally verify production GPU kernels.</p><p lang="zh-CN">GPU 内核是现代人工智能的计算核心。单个正确性缺陷就可能悄无声息地破坏前沿模型和机器学习框架的计算结果，给训练和推理带来风险。形式化验证有望保证内核在所有输入、启动配置和调度下的正确性，但到目前为止，这一方法还未覆盖生产 GPU 内核。作者提出 TensorLean，这是首个面向生产 GPU 内核的形式化验证框架。</p></div><div class="abstract-pair"><p lang="en">To reduce manual effort, TensorLean verifies the kernel&#39;s compiled PTX against tensor-level specifications that can be shared across kernels and their thousands of instances. Given the kernel&#39;s PTX, TensorLean builds a symbolic happens-before graph over formalized PTX semantics to capture all valid inputs, launch configurations, and concurrent schedules in a single run. On this graph, it first verifies data-race freedom and termination, thereby reducing concurrent executions to finite, sequential ones.</p><p lang="zh-CN">为了减少人工工作，TensorLean 按张量级规约检查内核编译生成的 PTX。同一份规约可以由多个内核及其数千个实例共享。给定内核 PTX 后，TensorLean 在形式化的 PTX 语义之上构建符号化的先行关系图，在一次分析中覆盖所有有效输入、启动配置和并发调度。它先在图上证明无数据竞争和终止性，从而将并发执行归约为有限的顺序执行。</p></div><div class="abstract-pair"><p lang="en">It then uses a push/pull model to compute PTX memory updates and proves their functional correctness against the specification over reals with SMT solvers. Finally, TensorLean extends the correctness guarantee to the kernel&#39;s actual floating-point PTX via inductive round-off bound inference. For scalability, TensorLean further automatically infers tile-loop invariants and decomposes proof goals via user-provided assertion hints.</p><p lang="zh-CN">随后，TensorLean 用推送与拉取模型计算 PTX 的内存更新，再用 SMT 求解器在实数语义下证明更新符合规约。最后，它通过归纳推断舍入误差上界，把正确性保证扩展到内核实际执行的浮点 PTX。为提高可扩展性，TensorLean 还自动推断分块循环的不变量，并利用用户提供的断言提示拆分证明目标。</p></div><div class="abstract-pair"><p lang="en">We mechanize the PTX semantics and soundness proofs in Lean 4 and evaluate TensorLean on 2,078 kernel instances covering all 143 kernels in FlashAttention-2, -3, and -4, DeepSeek DeepGEMM, and LinkedIn Liger Kernel. It proves 1,180 instances correct and uncovers 66 unique, previously unknown correctness bugs in 888 of the remaining instances, all reported to developers.</p><p lang="zh-CN">作者在 Lean 4 中机械化了 PTX 语义与可靠性证明，并评估了 2,078 个内核实例，覆盖 FlashAttention-2、-3、-4、DeepSeek DeepGEMM 和 LinkedIn Liger Kernel 的全部 143 个内核。TensorLean 证明了 1,180 个实例正确，并在其余实例中的 888 个里发现了 66 种不同的此前未知的正确性缺陷，均已报告给开发者。</p></div></section><section class="entry-section paper-resources"><h3 id="section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-sources">相关资料</h3><ul><li><a href="https://arxiv.org/abs/2612.05654v1" rel="noreferrer">arXiv v1</a></li><li><a href="https://arxiv.org/list/cs.PL/recent#item4" rel="noreferrer">arXiv 12 月 4 日公告</a></li><li><a href="https://github.com/TensorLean/TensorLean" rel="noreferrer">配套代码 · TensorLean/TensorLean</a></li><li><a href="https://arxiv.org/html/2612.05654v1" rel="noreferrer">TensorLean v1 论文、作者署名与评估</a></li><li><a href="https://www.cs.columbia.edu/~rgu/publications/asplos26-yang.pdf" rel="noreferrer">Spoq2 作者署名与论文，ASPLOS 2026</a></li></ul></section></div></div></article><footer class="reader-footer"><a href="/ai-infra-news/stats/">访问统计</a></footer></main><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6711f3709df14c019c91b31da33f47c3","spa":false}'></script></body></html>
+</style><script src="/ai-infra-news/app.js" defer></script></head><body><header class="masthead"><nav class="site-nav" aria-label="主导航"><strong class="site-brand"><span class="site-mark" aria-hidden="true"></span>AI Infra</strong><a href="/ai-infra-news/inbox/">当日资讯</a><a href="/ai-infra-news/history/">历史资讯</a><a href="/ai-infra-news/archive/">已归档</a></nav></header><main class="detail-page"><div class="page-title"><h1>TensorLean 用 Lean 验证生产 GPU 内核的 PTX</h1><div class="paper-actions"><a href="https://papers.cool/arxiv/2612.05654" rel="noreferrer">Kimi 预读</a></div></div><div class="paper-meta"><p class="muted">日报收录 2026-12-04（本期新增）</p><div class="entry-labels" role="group" aria-label="条目标签"><span class="chip label-text">formal verification</span></div></div><article class="card revision paper-revision"><header class="revision-header"><div class="revision-meta"><h2>论文简报</h2></div></header><div class="revision-layout has-outline"><nav class="entry-outline" aria-label="本版本章节"><details open><summary>论文评读</summary><ul><li><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-background">作者与研究背景</a></li><li><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-problem">研究问题</a></li><li><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-contributions">主要贡献</a></li><li><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-results">实验结果与边界</a></li><li><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-approach">方案机制</a></li><li><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-versionDelta">版本变化</a></li></ul></details><details open><summary>资料与核验</summary><ul><li><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-original">原文摘要</a></li><li><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-sources">相关资料</a></li></ul></details></nav><div class="revision-content"><section class="paper-takeaway"><div class="section-heading"><h3>阅读重点</h3><a href="#section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-results">看结果与边界</a></div><p>把检查放到编译后的 PTX，可以直接核对真实内核的并发行为和浮点误差。</p></section><section class="entry-section" data-section="background"><div class="section-heading"><h3 id="section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-background">作者与研究背景</h3></div><div class="paper-attribution"><dl class="paper-credits detail-credits"><div><dt>作者</dt><dd>Wei Qiang、Ganxiang Yang、Yi Rong、Ronghui Gu</dd></div><div><dt>机构</dt><dd>Columbia University、CertiK</dd></div></dl></div><div class="section-text"><p>Wei Qiang 和 Ganxiang Yang 在本文并列第一作者，二人与第三作者 Yi Rong 也在 ASPLOS 2026 的 Spoq2 论文中并列第一作者。Spoq2 通过拆分证明条件让 SMT 求解器处理未修改的系统软件，TensorLean 将类似的证明分解用于生产 GPU 内核。本文前三位作者署名哥伦比亚大学，Ronghui Gu 同时署名哥伦比亚大学和 CertiK。</p></div></section><section class="entry-section" data-section="problem"><div class="section-heading"><h3 id="section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-problem">研究问题</h3></div><div class="section-text"><p>同一个张量算子可编译出许多面向不同精度、布局和调度的内核实例。按各实例分别编写 PTX 级规约，人工成本高，也很难覆盖并发和浮点误差。</p></div></section><section class="entry-section" data-section="contributions"><div class="section-heading"><h3 id="section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-contributions">主要贡献</h3></div><div class="section-text"><p>在 Lean 4 中实现 PTX 语义与可靠性证明。张量规约可跨同一算子的内核实现和编译实例复用。</p><p>自动推导部分分块循环不变量，并允许用断言提示拆分证明目标。</p></div></section><section class="entry-section" data-section="results"><div class="section-heading"><h3 id="section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-results">实验结果与边界</h3></div><div class="section-text"><p>论文报告在 2,078 个实例中证明了 1,180 个，并发现 66 种此前未知的正确性缺陷。 样本覆盖 FlashAttention-2、-3、-4、DeepSeek DeepGEMM 和 LinkedIn Liger Kernel 的 143 个内核。缺陷数按论文口径去重。</p><p>证明依赖内核规约以及启动时满足规约前置条件。 当前范围为执行确定性数学函数的单张 NVIDIA GPU PTX 内核，多 GPU 通信和随机采样超出覆盖范围。</p></div></section><section class="entry-section" data-section="approach"><div class="section-heading"><h3 id="section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-approach">方案机制</h3></div><div class="section-text"><p>用可复用的张量规约描述预期输入输出，在编译后的 PTX 上构造符号先行关系图，证明无数据竞争和终止性。再用 SMT 求解器验证实数语义下的功能正确性，以归纳舍入误差界把结论扩展到浮点执行。</p></div></section><section class="entry-section" data-section="versionDelta"><div class="section-heading"><h3 id="section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-versionDelta">版本变化</h3></div><div class="section-text"><p>11 月的项目预告报告了 149 个实例中的初步结果。12 月公开的 arXiv v1 补齐了完整证明方法和 2,078 个实例的评估。</p></div></section><section class="entry-section paper-abstract"><h3 id="section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-original">原文摘要</h3><p lang="en"><strong>TensorLean: Formal Verification of Production GPU Kernels</strong></p><div class="abstract-pair"><p lang="en">GPU kernels are the computational core of modern AI, yet a single correctness bug can silently corrupt frontier models and ML frameworks, putting training and inference at risk. Formal verification promises correctness across all inputs, launch configurations, and schedules, but it has never reached production GPU kernels. We present TensorLean, the first framework to formally verify production GPU kernels.</p><p lang="zh-CN">GPU 内核是现代人工智能的计算核心。单个正确性缺陷就可能悄无声息地破坏前沿模型和机器学习框架的计算结果，给训练和推理带来风险。形式化验证有望保证内核在所有输入、启动配置和调度下的正确性，但到目前为止，这一方法还未覆盖生产 GPU 内核。作者提出 TensorLean，这是首个面向生产 GPU 内核的形式化验证框架。</p></div><div class="abstract-pair"><p lang="en">To reduce manual effort, TensorLean verifies the kernel&#39;s compiled PTX against tensor-level specifications that can be shared across kernels and their thousands of instances. Given the kernel&#39;s PTX, TensorLean builds a symbolic happens-before graph over formalized PTX semantics to capture all valid inputs, launch configurations, and concurrent schedules in a single run. On this graph, it first verifies data-race freedom and termination, thereby reducing concurrent executions to finite, sequential ones.</p><p lang="zh-CN">为了减少人工工作，TensorLean 按张量级规约检查内核编译生成的 PTX。同一份规约可以由多个内核及其数千个实例共享。给定内核 PTX 后，TensorLean 在形式化的 PTX 语义之上构建符号化的先行关系图，在一次分析中覆盖所有有效输入、启动配置和并发调度。它先在图上证明无数据竞争和终止性，从而将并发执行归约为有限的顺序执行。</p></div><div class="abstract-pair"><p lang="en">It then uses a push/pull model to compute PTX memory updates and proves their functional correctness against the specification over reals with SMT solvers. Finally, TensorLean extends the correctness guarantee to the kernel&#39;s actual floating-point PTX via inductive round-off bound inference. For scalability, TensorLean further automatically infers tile-loop invariants and decomposes proof goals via user-provided assertion hints.</p><p lang="zh-CN">随后，TensorLean 用推送与拉取模型计算 PTX 的内存更新，再用 SMT 求解器在实数语义下证明更新符合规约。最后，它通过归纳推断舍入误差上界，把正确性保证扩展到内核实际执行的浮点 PTX。为提高可扩展性，TensorLean 还自动推断分块循环的不变量，并利用用户提供的断言提示拆分证明目标。</p></div><div class="abstract-pair"><p lang="en">We mechanize the PTX semantics and soundness proofs in Lean 4 and evaluate TensorLean on 2,078 kernel instances covering all 143 kernels in FlashAttention-2, -3, and -4, DeepSeek DeepGEMM, and LinkedIn Liger Kernel. It proves 1,180 instances correct and uncovers 66 unique, previously unknown correctness bugs in 888 of the remaining instances, all reported to developers.</p><p lang="zh-CN">作者在 Lean 4 中机械化了 PTX 语义与可靠性证明，并评估了 2,078 个内核实例，覆盖 FlashAttention-2、-3、-4、DeepSeek DeepGEMM 和 LinkedIn Liger Kernel 的全部 143 个内核。TensorLean 证明了 1,180 个实例正确，并在其余实例中的 888 个里发现了 66 种不同的此前未知的正确性缺陷，均已报告给开发者。</p></div></section><section class="entry-section paper-resources"><h3 id="section-0ab1bac2011255f6aaa2f79d2147c7f0d7c79e0eb6ba65d119fd60373fa8d39d-sources">相关资料</h3><ul><li><a href="https://arxiv.org/abs/2612.05654v1" rel="noreferrer">arXiv v1</a></li><li><a href="https://arxiv.org/list/cs.PL/recent#item4" rel="noreferrer">arXiv 12 月 4 日公告</a></li><li><a href="https://github.com/TensorLean/TensorLean" rel="noreferrer">配套代码 · TensorLean/TensorLean</a></li><li><a href="https://arxiv.org/html/2612.05654v1" rel="noreferrer">TensorLean v1 论文、作者署名与评估</a></li><li><a href="https://www.cs.columbia.edu/~rgu/publications/asplos26-yang.pdf" rel="noreferrer">Spoq2 作者署名与论文，ASPLOS 2026</a></li></ul></section></div></div></article><footer class="reader-footer"><a href="/ai-infra-news/stats/">访问统计</a></footer></main><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6711f3709df14c019c91b31da33f47c3","spa":false}'></script></body></html>

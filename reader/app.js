@@ -157,7 +157,7 @@ if (historyNext) {
       }
       if (next) historyNext.setAttribute('href', next);
       else historyNext.hidden = true;
-      status.textContent = added.length ? '已加载 ' + added.length + ' 条。' : '没有更多条目。';
+      status.textContent = added.length ? '' : '没有更多条目。';
     } catch { status.textContent = '加载失败，请重试。'; }
     finally {
       loading = false;
@@ -449,8 +449,19 @@ if (modelForm) {
   const provider = modelForm.elements.provider;
   const model = modelForm.elements.model;
   const base = modelForm.elements.baseUrl;
+  const key = modelForm.elements.apiKey;
+  const keyStatus = modelForm.querySelector('[data-model-key-status]');
+  const profiles = JSON.parse(modelForm.querySelector('[data-model-profiles]').dataset.modelProfiles);
   const test = modelForm.querySelector('[data-model-test]');
   const result = modelForm.querySelector('[data-model-status]');
+  function showCredentialState() {
+    const normalized = URL.parse(base.value.trim())?.href.replace(/\/+$/, '');
+    const configured = profiles.find(profile => profile.provider === provider.value &&
+      (provider.value !== 'openai-compatible' || profile.baseUrl === normalized));
+    const hasKey = configured?.hasKey === true;
+    keyStatus.hidden = !hasKey;
+    key.placeholder = hasKey ? '••••••••' : '';
+  }
   function showProviderFields() {
     const codex = provider.value === 'codex';
     const custom = provider.value === 'openai-compatible';
@@ -460,13 +471,18 @@ if (modelForm) {
     base.disabled = !custom;
     model.placeholder = provider.value === 'deepseek' ? 'deepseek-flash' : '';
     test.hidden = codex;
+    showCredentialState();
   }
   provider.addEventListener('change', () => {
-    model.value = '';
-    modelForm.elements.apiKey.value = '';
+    const configured = profiles.find(profile => profile.provider === provider.value);
+    model.value = configured?.model ?? '';
+    base.value = configured?.baseUrl ?? '';
+    modelForm.elements.jsonMode.value = configured?.jsonMode ?? 'object';
+    key.value = '';
     result.textContent = '';
     showProviderFields();
   });
+  base.addEventListener('input', showCredentialState);
   showProviderFields();
   modelForm.addEventListener('submit', async event => {
     if (event.submitter !== test) return;
@@ -979,10 +995,11 @@ function clearLabelPicker(picker) {
 
 function filterLabelPicker(picker) {
   const query = picker.querySelector('[name=newLabels]').value.split(/[,，]/).at(-1).trim().toLowerCase();
-  const options = [...picker.querySelectorAll('[data-label-checklist] label')];
+  const options = [...picker.querySelector('[data-label-checklist]').children];
   for (const option of options) {
     const input = option.querySelector('input');
-    option.hidden = !input.checked && !input.value.toLowerCase().includes(query);
+    const value = input?.value ?? option.dataset.addLabel;
+    option.hidden = !input?.checked && !value.toLowerCase().includes(query);
   }
   const empty = picker.querySelector('[data-empty-labels]');
   empty.hidden = options.some(option => !option.hidden);
@@ -991,25 +1008,32 @@ function filterLabelPicker(picker) {
 
 function populateLabelPicker(picker) {
   const checklist = picker.querySelector('[data-label-checklist]');
+  const batch = picker.hasAttribute('data-batch-labels');
   const checked = new Set([...checklist.querySelectorAll('input:checked')].map(input => input.value));
   const applied = new Set([...picker.closest('[data-label-entry]')?.querySelectorAll('[data-remove-label]') ?? []]
     .map(button => button.dataset.removeLabel));
   const available = knownLabels.filter(label => !applied.has(label));
   checklist.replaceChildren(...available.map(label => {
-    const option = document.createElement('label');
+    const option = document.createElement(batch ? 'label' : 'button');
     option.className = 'tag-option';
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.className = 'visually-hidden';
-    input.value = label;
-    input.checked = checked.has(label);
+    if (batch) {
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.className = 'visually-hidden';
+      input.value = label;
+      input.checked = checked.has(label);
+      option.append(input);
+    } else {
+      option.type = 'button';
+      option.dataset.addLabel = label;
+    }
     const name = document.createElement('span');
     name.className = 'category-badge';
     name.textContent = label;
     let hash = 2166136261;
     for (const char of label.toLowerCase()) hash = Math.imul(hash ^ char.codePointAt(0), 16777619);
     name.style.setProperty('--category-hue', (hash >>> 0) % 360);
-    option.append(input, name);
+    option.append(name);
     return option;
   }));
   filterLabelPicker(picker);
@@ -1092,7 +1116,7 @@ function bindEntryLabels(entry) {
   const status = entry.querySelector('[role=status]');
   const input = add.elements.newLabels;
 
-  async function change(action, label) {
+  async function change(action, label, focusTarget) {
     if (updatingLabels.has(eventId)) return;
     updatingLabels.add(eventId);
     const matching = [...document.querySelectorAll('[data-label-entry]')].filter(item => item.dataset.labelEntry === eventId);
@@ -1106,30 +1130,32 @@ function bindEntryLabels(entry) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
       for (const item of matching) item.querySelector('[data-applied-labels]').replaceChildren(...result.labels.map(label => labelChip(label, item)));
+      if (action === 'add') add.reset();
       updateLabelChoices(result.choices);
-      if (action === 'add') {
-        add.reset();
-        picker.open = false;
-      }
-      summary.focus({ preventScroll: true });
     } catch (error) { status.textContent = error.message || '标签保存失败'; }
     finally {
       for (const item of matching) for (const control of item.querySelectorAll('button, input')) control.disabled = false;
       updatingLabels.delete(eventId);
+      if (!signal.aborted && (document.activeElement === document.body || entry.contains(document.activeElement))) {
+        const target = focusTarget?.isConnected && picker.open ? focusTarget : summary;
+        target.focus({ preventScroll: true });
+      }
     }
   }
 
   add.addEventListener('submit', event => {
     event.preventDefault();
-    const labels = selectedLabelValues(picker);
+    const labels = splitLabelInput(input.value);
     if (!labels.length) {
       status.textContent = '请输入新标签或选择已有标签';
       input.focus({ preventScroll: true });
       return;
     }
-    void change('add', labels);
+    void change('add', labels, input);
   });
   entry.addEventListener('click', event => {
+    const choice = event.target.closest('[data-add-label]');
+    if (choice) { void change('add', [choice.dataset.addLabel], input); return; }
     const button = event.target.closest('[data-remove-label]');
     if (button) void change('remove', button.dataset.removeLabel);
   });
@@ -1180,40 +1206,38 @@ onPage(document, 'click', event => {
 });
 
 for (const setup of document.querySelectorAll('[data-collection-setup]')) {
-  function add(input) {
-    const name = input.dataset.setupInput;
-    const value = input.value.trim();
-    if (!value) return;
-    const list = setup.querySelector('[data-setup-options="' + name + '"]');
-    let choice = Array.from(list.querySelectorAll('input')).find(item => item.name === name && item.value.toLowerCase() === value.toLowerCase());
-    if (!choice) {
-      const label = document.createElement('label');
-      label.className = 'filter-checkbox setup-option';
-      choice = document.createElement('input');
-      choice.type = 'checkbox';
-      choice.name = name;
-      choice.value = value;
-      const nameLabel = document.createElement('span');
-      nameLabel.textContent = value;
-      label.append(choice, nameLabel);
-      list.append(label);
-    }
-    choice.checked = true;
-    input.value = '';
-    input.focus();
-  }
-  for (const button of setup.querySelectorAll('[data-setup-add]')) {
-    const input = setup.querySelector('[data-setup-input="' + button.dataset.setupAdd + '"]');
-    onPage(button, 'click', () => add(input));
-    onPage(input, 'keydown', event => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); add(input); } });
+  const status = setup.querySelector('.setup-status');
+  const job = status.dataset.setupJob;
+  if (job) {
+    const address = '/api/settings/setup/status?job=' + encodeURIComponent(job);
+    const poll = async () => {
+      try {
+        const response = await fetch(address, { signal });
+        const update = response.ok ? await response.json() : null;
+        if (signal.aborted) return;
+        if (response.status === 404 || (update && update.status !== 'running')) {
+          location.replace('/configure?tab=setup');
+          return;
+        }
+      } catch {
+        if (signal.aborted) return;
+      }
+      if (!signal.aborted) timer = setTimeout(poll, 2000);
+    };
+    let timer = setTimeout(poll, 1000);
+    signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+    continue;
   }
   let submitting = false;
   onPage(setup, 'submit', event => {
     if (submitting) return event.preventDefault();
     submitting = true;
     setup.setAttribute('aria-busy', 'true');
-    setup.querySelector('.setup-status').textContent = event.submitter?.value === 'analyze'
-      ? '正在核验论文并生成采集建议。' : '正在保存采集设置。';
+    if (event.submitter?.value === 'analyze') {
+      event.submitter.textContent = '分析中';
+      status.classList.add('visually-hidden');
+      status.textContent = '分析中';
+    } else status.textContent = '正在保存采集设置。';
   });
 }
 
