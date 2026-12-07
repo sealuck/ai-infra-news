@@ -143,7 +143,7 @@ summary { cursor: pointer; color: var(--accent); }
 .settings-sidebar { display: grid; gap: 12px; min-width: 0; }
 .settings-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 12px var(--sidebar-inset); }
 .settings-tabs a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 6px 12px; border-radius: var(--radius); color: var(--ink); white-space: nowrap; text-decoration: none; }
-.settings-tabs svg { flex: 0 0 auto; inline-size: 16px; block-size: 16px; color: var(--muted); }
+.settings-tabs svg { flex: 0 0 auto; inline-size: 1em; block-size: 1em; color: var(--muted); }
 .settings-tabs a:hover { background: var(--subtle); }
 .settings-tabs a[aria-current="page"] { background: var(--active); color: var(--accent); font-weight: 650; }
 .settings-tabs a[aria-current="page"] svg { color: inherit; }
@@ -279,7 +279,10 @@ summary { cursor: pointer; color: var(--accent); }
 .setup-form { display: grid; gap: 16px; }
 .setup-form h3 { margin: 0 0 6px; font-size: 16px; }
 .setup-form .settings-help { margin: 0; }
-.setup-inputs > .settings-save { border-top: 0; }
+.setup-inputs { gap: 12px; }
+.setup-inputs > * + * { border-top: 0; }
+.setup-input-field { display: grid; gap: 4px; min-width: 0; }
+.setup-input-field > small { color: var(--muted); font-size: 13px; line-height: 1.5; }
 .setup-inputs .settings-save button { min-inline-size: 6rem; }
 .setup-status:empty { display: none; }
 .setup-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 6px 16px; }

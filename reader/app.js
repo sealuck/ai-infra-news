@@ -1228,6 +1228,37 @@ for (const setup of document.querySelectorAll('[data-collection-setup]')) {
     signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
     continue;
   }
+  const draftId = setup.elements.namedItem('setupDraft')?.value;
+  if (draftId) {
+    const storageKey = 'ai-infra:setup-selections';
+    const choices = [...setup.querySelectorAll('.setup-review input[type="checkbox"]')];
+    const keyFor = input => input.dataset.setupChoice || input.name + ':' + input.value;
+    const keywords = new Map(choices.filter(input => input.name === 'keyword').map(input => [input.value, input]));
+    const links = new Map(choices.filter(input => input.dataset.setupKeywords).map(input => [
+      input, JSON.parse(input.dataset.setupKeywords).map(term => keywords.get(term)).filter(Boolean)
+    ]));
+    let changed = new Map();
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey));
+      if (saved?.id === draftId) changed = new Map(saved.choices);
+    } catch {}
+    const defaultChoice = input => {
+      const triggers = links.get(input);
+      return input.defaultChecked && (!triggers?.length || triggers.some(keyword => keyword.checked));
+    };
+    const restore = input => { input.checked = changed.get(keyFor(input)) ?? defaultChoice(input); };
+    for (const input of choices) if (!links.has(input)) restore(input);
+    for (const input of links.keys()) restore(input);
+    onPage(setup, 'change', event => {
+      const input = event.target;
+      if (!choices.includes(input)) return;
+      const key = keyFor(input);
+      if (input.checked === defaultChoice(input)) changed.delete(key);
+      else changed.set(key, input.checked);
+      if (input.name === 'keyword') for (const recommendation of links.keys()) restore(recommendation);
+      try { sessionStorage.setItem(storageKey, JSON.stringify({ id: draftId, choices: [...changed] })); } catch {}
+    });
+  }
   let submitting = false;
   onPage(setup, 'submit', event => {
     if (submitting) return event.preventDefault();
