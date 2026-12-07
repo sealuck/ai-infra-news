@@ -279,11 +279,18 @@ summary { cursor: pointer; color: var(--accent); }
 .setup-form { display: grid; gap: 16px; }
 .setup-form h3 { margin: 0 0 6px; font-size: 16px; }
 .setup-form .settings-help { margin: 0; }
-.setup-inputs { gap: 12px; }
+.setup-inputs { gap: 16px; padding: 16px; }
 .setup-inputs > * + * { border-top: 0; }
-.setup-input-field { display: grid; gap: 4px; min-width: 0; }
-.setup-input-field > small { color: var(--muted); font-size: 13px; line-height: 1.5; }
-.setup-inputs .settings-save button { min-inline-size: 6rem; }
+.setup-input-field { display: grid; gap: 6px; min-inline-size: 0; }
+.setup-input-field > label { font-weight: 600; }
+.setup-input-field small { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.setup-input-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.setup-input-notes { flex: 1 1 18rem; min-inline-size: 0; }
+.setup-input-notes small { display: block; }
+.setup-input-actions > button { min-inline-size: 6rem; margin-inline-start: auto; }
+@media (max-width: 480px) {
+  .setup-input-actions > button { inline-size: 100%; min-block-size: 44px; }
+}
 .setup-status:empty { display: none; }
 .setup-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 6px 16px; }
 .setup-options:empty { display: none; }
