@@ -268,6 +268,31 @@ summary { cursor: pointer; color: var(--accent); }
 }
 .watch-account-fields label { min-width: 0; font-size: 13px; }
 .watch-account-fields input { width: 100%; }
+.watch-channels { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; border: 0; }
+.settings-form[data-watch-form] { row-gap: 12px; }
+.watch-utilities { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.watch-utilities > .tracking-tags { position: static; flex: 1 1 15rem; }
+.watch-utilities > .watch-channels { min-inline-size: 0; }
+.watch-author-aliases { margin: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.watch-paper-fields { display: none; }
+[data-watch-form]:has([name="arxivEnabled"]:checked:not(:disabled)) .watch-paper-fields { display: grid; }
+.watch-note { font-size: 13px; }
+.watch-note > textarea { font-size: 14px; }
+@supports (field-sizing: content) {
+  .settings-fields:has(.paper-terms) > label { grid-template-rows: auto 1fr; }
+  .settings-form :is(.paper-terms, .tracking-note, .setup-input-field > textarea) {
+    field-sizing: content; block-size: auto; min-block-size: 0; resize: none;
+  }
+  .settings-form .paper-terms { align-self: stretch; }
+  .settings-form .paper-terms:placeholder-shown { min-block-size: calc(2lh + 2px); }
+  .settings-form :is(.tracking-note, .setup-input-field > textarea[rows="2"]):placeholder-shown { block-size: calc(2lh + 18px); }
+  .setup-input-field > textarea[rows="3"]:placeholder-shown { block-size: calc(3lh + 18px); }
+}
+.watch-form-organization [data-watch-author] { display: none; }
+@media (max-width: 619px) {
+  .watch-utilities { flex-direction: column; align-items: stretch; }
+  .watch-utilities > .tracking-tags { position: relative; flex: none; }
+}
 .settings-save { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .settings-save > .tracking-source { flex: 1 1 18rem; min-inline-size: 0; overflow-wrap: anywhere; color: var(--muted); }
 .settings-save button:last-child { margin-inline-start: auto; }
@@ -284,7 +309,7 @@ summary { cursor: pointer; color: var(--accent); }
 .setup-input-field { display: grid; gap: 6px; min-inline-size: 0; }
 .setup-input-field > label { font-weight: 600; }
 .setup-input-field small { color: var(--muted); font-size: 13px; line-height: 1.5; }
-.setup-input-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.setup-input-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
 .setup-input-notes { flex: 1 1 18rem; min-inline-size: 0; }
 .setup-input-notes small { display: block; }
 .setup-input-actions > button { min-inline-size: 6rem; margin-inline-start: auto; }
@@ -311,9 +336,8 @@ summary { cursor: pointer; color: var(--accent); }
 .model-form [name="apiKey"]::placeholder { color: var(--muted); opacity: 1; }
 .model-form [data-model-status] { flex: 1 1 6em; min-inline-size: 0; overflow-wrap: anywhere; }
 .settings-candidate { padding: 14px 16px; overflow-wrap: anywhere; }
-.candidate-identities { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 8px; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
-.settings-candidate-actions, .settings-candidate-actions form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.settings-candidate-actions { justify-content: space-between; font-size: 14px; }
+.candidate-author-position { display: inline-block; margin-inline-start: 6px; font-size: .8rem; font-weight: 400; white-space: nowrap; }
+.watch-candidate-form { margin-block-start: 6px; }
 .settings-empty { color: var(--muted); padding-block: 10px; }
 @media (min-width: 620px) { .settings-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 860px) {
@@ -451,6 +475,12 @@ body:has(.agent-launch) main { padding-block-end: 88px; }
 .agent-activity li { display: flex; justify-content: space-between; gap: 10px; padding-block: 3px; }
 .agent-tool-status { flex-shrink: 0; }
 .agent-turn-error { color: var(--danger); }
+.agent-change { margin-block: 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; }
+.agent-change details { margin-block: 4px; }
+.agent-change ul { margin-block: 4px 6px; padding-inline-start: 1.3em; }
+.agent-change li { white-space: pre-wrap; }
+.agent-change p { margin: 4px 0 0; color: var(--muted); }
+.agent-change-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-block-start: 8px; }
 .agent-answer { line-height: 1.65; }
 .agent-answer-plain { white-space: pre-wrap; }
 .agent-answer :is(p, ol, ul, pre, blockquote, .agent-table-scroll) { margin: 0 0 .7em; }

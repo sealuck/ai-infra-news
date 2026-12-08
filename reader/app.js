@@ -357,7 +357,7 @@ onPage(document, 'submit', async event => {
   status.classList.add('repository-save-status');
   status.setAttribute('role', 'status');
   status.removeAttribute('data-error');
-  status.textContent = '正在保存…';
+  status.textContent = form.hasAttribute('data-paper-topic') && data.get('action') !== 'remove' ? '正在验证关键词…' : '正在保存…';
   section.dataset.saving = '1';
   if (button) button.disabled = true;
   try {
@@ -377,6 +377,7 @@ onPage(document, 'submit', async event => {
     const saved = row?.id ? page.getElementById(row.id) : null;
     if (row?.matches('.settings-row') && saved) saved.open = row.open;
     const focusSaved = restoreFocus && document.activeElement === document.body;
+    if (section.hasAttribute('data-watch-settings') && response.redirected) history.replaceState(history.state, '', response.url);
     section.replaceWith(replacement);
     if (anchor) window.scrollBy(0, document.getElementById(anchor.id).getBoundingClientRect().top - top);
     else window.scrollTo(0, scroll);
@@ -507,6 +508,19 @@ if (watchSettings) {
   const panels = [...watchSettings.querySelectorAll('[data-watch-panel]')];
   const viewField = watchSettings.querySelector('.settings-search [name=view]');
   const clearSearch = watchSettings.querySelector('[data-watch-clear]');
+  function updateWatchForm(form) {
+    const kind = form.elements.namedItem('kind');
+    const organization = kind && kind.value !== 'person';
+    const arxiv = form.elements.namedItem('arxivEnabled');
+    form.classList.toggle('watch-form-organization', Boolean(organization));
+    if (arxiv) arxiv.disabled = Boolean(organization);
+    for (const input of form.querySelectorAll('[data-watch-paper-proof] input')) input.disabled = !arxiv?.checked || arxiv.disabled;
+  }
+  for (const form of watchSettings.querySelectorAll('[data-watch-form]')) updateWatchForm(form);
+  watchSettings.addEventListener('change', event => {
+    const field = event.target;
+    if (field.matches('[name=arxivEnabled], [name=kind]') && field.form?.hasAttribute('data-watch-form')) updateWatchForm(field.form);
+  });
 
   function showWatchView() {
     const pending = new URLSearchParams(location.search).get('view') === 'candidates';

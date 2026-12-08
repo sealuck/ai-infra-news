@@ -268,6 +268,31 @@ summary { cursor: pointer; color: var(--accent); }
 }
 .watch-account-fields label { min-width: 0; font-size: 13px; }
 .watch-account-fields input { width: 100%; }
+.watch-channels { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; border: 0; }
+.settings-form[data-watch-form] { row-gap: 12px; }
+.watch-utilities { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.watch-utilities > .tracking-tags { position: static; flex: 1 1 15rem; }
+.watch-utilities > .watch-channels { min-inline-size: 0; }
+.watch-author-aliases { margin: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.watch-paper-fields { display: none; }
+[data-watch-form]:has([name="arxivEnabled"]:checked:not(:disabled)) .watch-paper-fields { display: grid; }
+.watch-note { font-size: 13px; }
+.watch-note > textarea { font-size: 14px; }
+@supports (field-sizing: content) {
+  .settings-fields:has(.paper-terms) > label { grid-template-rows: auto 1fr; }
+  .settings-form :is(.paper-terms, .tracking-note, .setup-input-field > textarea) {
+    field-sizing: content; block-size: auto; min-block-size: 0; resize: none;
+  }
+  .settings-form .paper-terms { align-self: stretch; }
+  .settings-form .paper-terms:placeholder-shown { min-block-size: calc(2lh + 2px); }
+  .settings-form :is(.tracking-note, .setup-input-field > textarea[rows="2"]):placeholder-shown { block-size: calc(2lh + 18px); }
+  .setup-input-field > textarea[rows="3"]:placeholder-shown { block-size: calc(3lh + 18px); }
+}
+.watch-form-organization [data-watch-author] { display: none; }
+@media (max-width: 619px) {
+  .watch-utilities { flex-direction: column; align-items: stretch; }
+  .watch-utilities > .tracking-tags { position: relative; flex: none; }
+}
 .settings-save { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .settings-save > .tracking-source { flex: 1 1 18rem; min-inline-size: 0; overflow-wrap: anywhere; color: var(--muted); }
 .settings-save button:last-child { margin-inline-start: auto; }
@@ -284,7 +309,7 @@ summary { cursor: pointer; color: var(--accent); }
 .setup-input-field { display: grid; gap: 6px; min-inline-size: 0; }
 .setup-input-field > label { font-weight: 600; }
 .setup-input-field small { color: var(--muted); font-size: 13px; line-height: 1.5; }
-.setup-input-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.setup-input-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
 .setup-input-notes { flex: 1 1 18rem; min-inline-size: 0; }
 .setup-input-notes small { display: block; }
 .setup-input-actions > button { min-inline-size: 6rem; margin-inline-start: auto; }
@@ -311,9 +336,8 @@ summary { cursor: pointer; color: var(--accent); }
 .model-form [name="apiKey"]::placeholder { color: var(--muted); opacity: 1; }
 .model-form [data-model-status] { flex: 1 1 6em; min-inline-size: 0; overflow-wrap: anywhere; }
 .settings-candidate { padding: 14px 16px; overflow-wrap: anywhere; }
-.candidate-identities { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 8px; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
-.settings-candidate-actions, .settings-candidate-actions form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.settings-candidate-actions { justify-content: space-between; font-size: 14px; }
+.candidate-author-position { display: inline-block; margin-inline-start: 6px; font-size: .8rem; font-weight: 400; white-space: nowrap; }
+.watch-candidate-form { margin-block-start: 6px; }
 .settings-empty { color: var(--muted); padding-block: 10px; }
 @media (min-width: 620px) { .settings-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 860px) {
@@ -451,6 +475,12 @@ body:has(.agent-launch) main { padding-block-end: 88px; }
 .agent-activity li { display: flex; justify-content: space-between; gap: 10px; padding-block: 3px; }
 .agent-tool-status { flex-shrink: 0; }
 .agent-turn-error { color: var(--danger); }
+.agent-change { margin-block: 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; }
+.agent-change details { margin-block: 4px; }
+.agent-change ul { margin-block: 4px 6px; padding-inline-start: 1.3em; }
+.agent-change li { white-space: pre-wrap; }
+.agent-change p { margin: 4px 0 0; color: var(--muted); }
+.agent-change-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin-block-start: 8px; }
 .agent-answer { line-height: 1.65; }
 .agent-answer-plain { white-space: pre-wrap; }
 .agent-answer :is(p, ol, ul, pre, blockquote, .agent-table-scroll) { margin: 0 0 .7em; }
@@ -756,4 +786,4 @@ a.label-text:hover { background: var(--active); text-decoration: underline; }
   .site-nav a { flex: 1; padding-inline: 4px; }
   .filter-primary { grid-template-columns: minmax(0, 1fr) minmax(92px, .45fr); }
 }
-</style><script src="/ai-infra-news/app.js" defer></script></head><body><header class="masthead"><nav class="site-nav" aria-label="主导航"><strong class="site-brand"><span class="site-mark" aria-hidden="true"></span>AI Infra</strong><a href="/ai-infra-news/inbox/">当日资讯</a><a href="/ai-infra-news/history/">历史资讯</a><a href="/ai-infra-news/archive/">已归档</a></nav></header><main><h1>访问统计</h1><div class="traffic-dashboard" data-analytics-url="https://ai-infra-reader-analytics.sealuck-ai-infra.workers.dev/stats.json" data-analytics-updated-at="2026-12-07T14:00:51.142Z"><p class="traffic-meta">最近 7 天 · 北京时间 · 更新于 12月7日 22:00</p><dl class="traffic-totals"><div><dt>访问次数</dt><dd>120</dd></div><div><dt>页面浏览量</dt><dd>510</dd></div></dl><div class="traffic-sections"><section aria-labelledby="traffic-daily"><h2 id="traffic-daily">每日访问</h2><table class="traffic-table" aria-labelledby="traffic-daily"><thead><tr><th scope="col">日期</th><th scope="col">访问</th><th scope="col">浏览量</th></tr></thead><tbody><tr><th scope="row"><time datetime="2026-12-07">2026-12-07</time></th><td>10</td><td>120</td></tr><tr><th scope="row"><time datetime="2026-12-06">2026-12-06</time></th><td>0</td><td>0</td></tr><tr><th scope="row"><time datetime="2026-12-05">2026-12-05</time></th><td>0</td><td>80</td></tr><tr><th scope="row"><time datetime="2026-12-04">2026-12-04</time></th><td>30</td><td>160</td></tr><tr><th scope="row"><time datetime="2026-12-03">2026-12-03</time></th><td>80</td><td>150</td></tr><tr><th scope="row"><time datetime="2026-12-02">2026-12-02</time></th><td>0</td><td>0</td></tr><tr><th scope="row"><time datetime="2026-12-01">2026-12-01</time></th><td>0</td><td>0</td></tr></tbody></table></section><section aria-labelledby="traffic-papers"><h2 id="traffic-papers">热门论文</h2><ol class="traffic-ranking"><li><a href="/ai-infra-news/events/arxiv-2510.14871/">MLIR-AIR 将循环计算映射到 AMD NPU 的空间阵列</a><span aria-label="浏览量">10</span></li><li><a href="/ai-infra-news/events/arxiv-2611.30446/">Pudding 用 MLIR 编译面向多种 DRAM 的存内计算</a><span aria-label="浏览量">10</span></li></ol><p class="traffic-empty" data-traffic-no-papers hidden>这段时间暂无论文浏览记录。</p></section></div></div><script type="module" src="/ai-infra-news/analytics-client.js"></script></main><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6711f3709df14c019c91b31da33f47c3","spa":false}'></script></body></html>
+</style><script src="/ai-infra-news/app.js" defer></script></head><body><header class="masthead"><nav class="site-nav" aria-label="主导航"><strong class="site-brand"><span class="site-mark" aria-hidden="true"></span>AI Infra</strong><a href="/ai-infra-news/inbox/">当日资讯</a><a href="/ai-infra-news/history/">历史资讯</a><a href="/ai-infra-news/archive/">已归档</a></nav></header><main><h1>访问统计</h1><div class="traffic-dashboard" data-analytics-url="https://ai-infra-reader-analytics.sealuck-ai-infra.workers.dev/stats.json" data-analytics-updated-at="2026-12-08T05:08:46.995Z"><p class="traffic-meta">最近 7 天 · 北京时间 · 更新于 12月8日 13:08</p><dl class="traffic-totals"><div><dt>访问次数</dt><dd>74</dd></div><div><dt>页面浏览量</dt><dd>404</dd></div></dl><div class="traffic-sections"><section aria-labelledby="traffic-daily"><h2 id="traffic-daily">每日访问</h2><table class="traffic-table" aria-labelledby="traffic-daily"><thead><tr><th scope="col">日期</th><th scope="col">访问</th><th scope="col">浏览量</th></tr></thead><tbody><tr><th scope="row"><time datetime="2026-12-08">2026-12-08</time></th><td>3</td><td>3</td></tr><tr><th scope="row"><time datetime="2026-12-07">2026-12-07</time></th><td>7</td><td>92</td></tr><tr><th scope="row"><time datetime="2026-12-06">2026-12-06</time></th><td>1</td><td>4</td></tr><tr><th scope="row"><time datetime="2026-12-05">2026-12-05</time></th><td>5</td><td>68</td></tr><tr><th scope="row"><time datetime="2026-12-04">2026-12-04</time></th><td>18</td><td>98</td></tr><tr><th scope="row"><time datetime="2026-12-03">2026-12-03</time></th><td>40</td><td>139</td></tr><tr><th scope="row"><time datetime="2026-12-02">2026-12-02</time></th><td>0</td><td>0</td></tr></tbody></table></section><section aria-labelledby="traffic-papers"><h2 id="traffic-papers">热门论文</h2><ol class="traffic-ranking"><li><a href="/ai-infra-news/events/arxiv-2607.17422/">LATTICE 用内存约束联合优化 NPU 调度和流水线</a><span aria-label="浏览量">6</span></li><li><a href="/ai-infra-news/events/arxiv-2611.41077/">Teal 用机器方言复用张量内核编译和静态验证</a><span aria-label="浏览量">3</span></li><li><a href="/ai-infra-news/events/arxiv-2611.30446/">Pudding 用 MLIR 编译面向多种 DRAM 的存内计算</a><span aria-label="浏览量">2</span></li><li><a href="/ai-infra-news/events/arxiv-2611.38125/">KernelQuest 用专项校验评估 Triton 算子优化</a><span aria-label="浏览量">2</span></li><li><a href="/ai-infra-news/events/arxiv-2612.04467/">MLIR 将分块 DSL 编译为 CPU AMX 内核</a><span aria-label="浏览量">2</span></li><li><a href="/ai-infra-news/events/arxiv-2510.14871/">MLIR-AIR 将循环计算映射到 AMD NPU 的空间阵列</a><span aria-label="浏览量">1</span></li><li><a href="/ai-infra-news/events/arxiv-2611.40888/">Rocq 验证从顺序程序到并发数据流图的编译</a><span aria-label="浏览量">1</span></li><li><a href="/ai-infra-news/events/arxiv-2612.05654/">TensorLean 用 Lean 验证生产 GPU 内核的 PTX</a><span aria-label="浏览量">1</span></li></ol><p class="traffic-empty" data-traffic-no-papers hidden>这段时间暂无论文浏览记录。</p></section></div></div><script type="module" src="/ai-infra-news/analytics-client.js"></script></main><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6711f3709df14c019c91b31da33f47c3","spa":false}'></script></body></html>
