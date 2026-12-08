@@ -590,6 +590,18 @@ body:has(.agent-launch) main { padding-block-end: 88px; }
 .paper-credits > div { display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: 8px; align-items: baseline; }
 .paper-credits dt, .paper-byline dt { color: var(--ink); font-weight: 650; }
 .paper-credits dd, .paper-byline dd { margin: 0; overflow-wrap: anywhere; }
+.paper-credit-name { color: var(--ink); font-weight: 650; }
+.paper-credit-award, .paper-credit-institution {
+  border-radius: 3px;
+  padding: 1px 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.paper-credit-award { color: var(--ink); background: #fff4bf; font-weight: 650; }
+.paper-credit-institution { color: #334a35; background: #e8efdf; font-weight: 700; }
+.project-organization { color: color-mix(in srgb, var(--ink) 55%, var(--muted)); font-weight: 600; }
+.project-organization a { color: inherit; text-decoration-color: var(--control); text-underline-offset: 2px; }
+.paper-credit-note a { text-decoration-thickness: 1px; }
 .detail-credits { margin: 0 0 8px; font-size: 14px; }
 .feed-text { text-wrap: pretty; overflow-wrap: anywhere; }
 .feed-work { min-width: 0; }
