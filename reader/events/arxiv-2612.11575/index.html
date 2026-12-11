@@ -285,8 +285,8 @@ summary { cursor: pointer; color: var(--accent); }
   }
   .settings-form .paper-terms { align-self: stretch; }
   .settings-form .paper-terms:placeholder-shown { min-block-size: calc(2lh + 2px); }
-  .settings-form :is(.tracking-note, .setup-input-field > textarea[rows="2"]):placeholder-shown { block-size: calc(2lh + 18px); }
-  .setup-input-field > textarea[rows="3"]:placeholder-shown { block-size: calc(3lh + 18px); }
+  .settings-form .tracking-note:placeholder-shown { block-size: calc(2lh + 18px); }
+  .settings-form .setup-input-field > textarea { min-block-size: calc(1lh + 18px); }
 }
 .watch-form-organization [data-watch-author] { display: none; }
 @media (max-width: 619px) {
@@ -319,15 +319,19 @@ summary { cursor: pointer; color: var(--accent); }
 .setup-status:empty { display: none; }
 .setup-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 6px 16px; }
 .setup-options:empty { display: none; }
+.setup-keyword-group { grid-column: 1 / -1; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.setup-keyword-group + .setup-keyword-group { margin-block-start: 6px; }
+.setup-keyword-group legend { max-inline-size: 100%; padding: 0; margin-block-end: 4px; font-weight: 650; overflow-wrap: anywhere; }
+.setup-keyword-choices { display: grid; gap: 4px; }
 .setup-option { align-items: flex-start; min-width: 0; padding-block: 3px; overflow-wrap: anywhere; }
 .setup-option input { flex: 0 0 auto; margin-top: 3px; }
 .setup-option small, .setup-paper-list small { display: block; color: var(--muted); line-height: 1.5; }
 .setup-option-evidence { margin-inline-start: 25px; overflow-wrap: anywhere; }
-.setup-option-evidence small, .setup-discovery-coverage small { display: block; color: var(--muted); }
-.setup-discovery-coverage { display: grid; gap: 6px; margin: 0; padding-inline-start: 18px; font-size: 14px; }
+.setup-option-evidence small { display: block; color: var(--muted); }
 .setup-evidence p + p { margin-top: 6px; }
-.setup-paper-list { margin: 10px 0; padding-inline-start: 18px; }
-.setup-paper-list li + li { margin-top: 5px; }
+.setup-paper-heading { margin: 8px 0 0; font-size: 14px; }
+.setup-paper-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; overflow-wrap: anywhere; }
+.setup-paper-list small { padding-inline-start: 0; }
 .model-form > * + * { border-top: 0; }
 .model-form [hidden] { display: none; }
 .model-key-field { display: grid; gap: 4px; min-width: 0; }
@@ -588,8 +592,8 @@ body:has(.agent-launch) main { padding-block-end: 88px; }
 .paper-credits { display: grid; gap: 4px; max-inline-size: 75ch; color: var(--muted); line-height: 1.55; }
 .feed-credits.paper-credits { max-inline-size: none; }
 .paper-credits > div { display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: 8px; align-items: baseline; }
-.paper-credits dt, .paper-byline dt { color: var(--ink); font-weight: 650; }
-.paper-credits dd, .paper-byline dd { margin: 0; overflow-wrap: anywhere; }
+.paper-credits dt { color: var(--ink); font-weight: 650; }
+.paper-credits dd { margin: 0; overflow-wrap: anywhere; }
 .paper-credit-name { color: var(--ink); font-weight: 650; }
 .paper-credit-award, .paper-credit-institution {
   border-radius: 3px;
@@ -675,7 +679,7 @@ a.label-text:hover { background: var(--active); text-decoration: underline; }
   margin-block: 8px 12px; padding: 9px 12px;
   font-size: 14px; background: var(--subtle); border-radius: var(--radius);
 }
-.paper-attribution > :is(.detail-credits, .paper-byline, p) { margin: 0; }
+.paper-attribution > :is(.detail-credits, p) { margin: 0; }
 .paper-attribution > * + * { margin-block-start: 6px; }
 .paper-meta, .paper-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .paper-meta > :is(p, .entry-labels) { margin: 0; }
@@ -716,7 +720,7 @@ a.label-text:hover { background: var(--active); text-decoration: underline; }
 .section-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .section-actions button, .drawer-heading button { min-height: 34px; font-size: 13px; }
 .section-text, .entry-section > p { max-width: 75ch; }
-.paper-revision :is(.section-text, .entry-section > p, .detail-credits, .paper-byline) { max-inline-size: none; }
+.paper-revision :is(.section-text, .entry-section > p, .detail-credits) { max-inline-size: none; }
 .section-text p, .entry-section > p, .comment p, .comment blockquote { white-space: pre-line; overflow-wrap: anywhere; }
 .section-text p, .entry-section > p { margin: 8px 0; }
 .section-text p + p { margin-top: 12px; }
@@ -725,11 +729,6 @@ a.label-text:hover { background: var(--active); text-decoration: underline; }
 .abstract-pair p { margin: 0; overflow-wrap: anywhere; }
 .abstract-pair p[lang="zh-CN"] { margin-block-start: 5px; color: var(--muted); }
 .section-text .katex-display, .feed-text .katex-display { overflow-x: auto; padding-block: 4px; white-space: normal; }
-.paper-byline { max-inline-size: 75ch; margin: 0 0 16px; font-size: 14px; }
-.paper-byline dl { display: grid; gap: 8px; margin-block: 8px; }
-.paper-byline dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; }
-.paper-byline dt { overflow-wrap: anywhere; }
-.paper-index { margin-top: 8px; font-size: 14px; }
 .section-editor, .comments form { display: grid; gap: 8px; margin: 8px 0; }
 .section-editor textarea, .comments textarea { width: 100%; resize: vertical; }
 .section-editor .math-hint { margin: 0; font-size: 13px; }
@@ -800,4 +799,4 @@ a.label-text:hover { background: var(--active); text-decoration: underline; }
 }
 </style><script src="/ai-infra-news/app.js" defer></script></head><body><header class="masthead"><nav class="site-nav" aria-label="主导航"><strong class="site-brand"><span class="site-mark" aria-hidden="true"></span>AI Infra</strong><a href="/ai-infra-news/inbox/">当日资讯</a><a href="/ai-infra-news/history/">历史资讯</a><a href="/ai-infra-news/archive/">已归档</a></nav></header><main class="detail-page"><div class="page-title"><h1>SamePath 让 BF16 推理跨 NVIDIA 与 AMD 保持逐位一致</h1><div class="paper-actions"><a href="https://papers.cool/arxiv/2612.11575" rel="noreferrer">Kimi 预读</a></div></div><div class="paper-meta"><p class="muted">日报收录 2026-12-09</p></div><article class="card revision paper-revision"><header class="revision-header"><div class="revision-meta"><h2>论文简报</h2></div></header><div class="revision-layout has-outline"><nav class="entry-outline" aria-label="本版本章节"><details open><summary>论文评读</summary><ul><li><a href="#section-2e3139d9ab98b42d64d6377454e0af2f0f34ccbf321582d530803ed0f89e9fc6-background">作者与研究背景</a></li><li><a href="#section-2e3139d9ab98b42d64d6377454e0af2f0f34ccbf321582d530803ed0f89e9fc6-problem">研究问题</a></li><li><a href="#section-2e3139d9ab98b42d64d6377454e0af2f0f34ccbf321582d530803ed0f89e9fc6-contributions">主要贡献</a></li><li><a href="#section-2e3139d9ab98b42d64d6377454e0af2f0f34ccbf321582d530803ed0f89e9fc6-results">实验结果与边界</a></li><li><a href="#section-2e3139d9ab98b42d64d6377454e0af2f0f34ccbf321582d530803ed0f89e9fc6-approach">方案机制</a></li></ul></details><details open><summary>资料与核验</summary><ul><li><a href="#section-2e3139d9ab98b42d64d6377454e0af2f0f34ccbf321582d530803ed0f89e9fc6-original">原文摘要</a></li><li><a href="#section-2e3139d9ab98b42d64d6377454e0af2f0f34ccbf321582d530803ed0f89e9fc6-sources">相关资料</a></li></ul></details></nav><div class="revision-content"><section class="paper-takeaway"><div class="section-heading"><h3>阅读重点</h3><a href="#section-2e3139d9ab98b42d64d6377454e0af2f0f34ccbf321582d530803ed0f89e9fc6-results">看结果与边界</a></div><p>明确推理确定性必须约束哪些运行时与算术行为。</p></section><section class="entry-section" data-section="background"><div class="section-heading"><h3 id="section-2e3139d9ab98b42d64d6377454e0af2f0f34ccbf321582d530803ed0f89e9fc6-background">作者与研究背景</h3></div><div class="paper-attribution"><dl class="paper-credits detail-credits"><div><dt>作者</dt><dd>Yifei Wang、Jianxing Qin、Hancheng Ye、Qinsi Wang、Tingjun Chen、Hai &quot;Helen&quot; Li、Danyang Zhuo、Yiran Chen</dd></div><div><dt>机构</dt><dd>Duke University, Durham, North Carolina, USA</dd></div></dl></div><div class="section-text"><p>本文署名杜克大学。共同作者 Hancheng Ye 曾以首位署名作者与 Qinsi Wang、Danyang Zhuo 和 Yiran Chen 等发表 NeurIPS 2025 的 KVCOMM，研究多智能体的跨上下文 KV 通信。SamePath 关注跨批处理与硬件时输出可复现。</p></div></section><section class="entry-section" data-section="problem"><div class="section-heading"><h3 id="section-2e3139d9ab98b42d64d6377454e0af2f0f34ccbf321582d530803ed0f89e9fc6-problem">研究问题</h3></div><div class="section-text"><p>同一检查点、提示和种子在调度、内核、并行策略或 GPU 改变时会触发不同的浮点顺序，影响评估和上线一致性。</p></div></section><section class="entry-section" data-section="contributions"><div class="section-heading"><h3 id="section-2e3139d9ab98b42d64d6377454e0af2f0f34ccbf321582d530803ed0f89e9fc6-contributions">主要贡献</h3></div><div class="section-text"><p>将逐位确定性约束贯穿运行时、并行和内核。</p><p>展示可按适用硬件范围选择的三级模式及其开销。</p></div></section><section class="entry-section" data-section="results"><div class="section-heading"><h3 id="section-2e3139d9ab98b42d64d6377454e0af2f0f34ccbf321582d530803ed0f89e9fc6-results">实验结果与边界</h3></div><div class="section-text"><p>同家族保留默认吞吐的 60%–81%，跨厂商最高保留 55%。 8 类 GPU、4 个 BF16 模型，不开启投机解码，对照默认非确定性执行。</p></div></section><section class="entry-section" data-section="approach"><div class="section-heading"><h3 id="section-2e3139d9ab98b42d64d6377454e0af2f0f34ccbf321582d530803ed0f89e9fc6-approach">方案机制</h3></div><div class="section-text"><p>为每个算子固定算术操作顺序，逐级减少对硬件特定操作的依赖，分别支持家族内、跨 NVIDIA 世代和跨厂商。</p></div></section><section class="entry-section paper-abstract"><h3 id="section-2e3139d9ab98b42d64d6377454e0af2f0f34ccbf321582d530803ed0f89e9fc6-original">原文摘要</h3><p lang="en"><strong>SamePath: Full-Stack Deterministic LLM Inference Across GPU Generations and Vendors</strong></p><div class="abstract-pair"><p lang="en">LLM inference is deterministic when the same model checkpoint, prompt, and seed always yield bit-identical tokens and log-probabilities across runs. This property underpins stable on-policy reinforcement learning, reproducible evaluation, and verifiable serving. In practice, however, non-determinism arises across every layer of the serving stack: scheduling, speculative decoding, and parallelism in the runtime; kernels and compilers; and the instruction sets and tensor cores of the hardware. As a result, existing determinism easily breaks whenever runtime features, model families, GPU generations, or hardware vendors change.
   What does it take to make determinism full-stack, agnostic to both runtime and hardware? We present SamePath, the first serving system to achieve bit-identical determinism for BF16 checkpoints across NVIDIA and AMD GPUs. SamePath enforces one invariant at every layer of the serving stack, where each output value is computed by the same arithmetic operations in the same order, regardless of how its request is batched, scheduled, or parallelized. Its three tiers, Family, Cross, and XV, trust progressively fewer hardware operations and so reach farther: Hopper and Blackwell, four NVIDIA generations, and NVIDIA with AMD. Across eight GPU types and four models, SamePath retains 60-81% of default non-deterministic throughput within a GPU family and up to 55% across vendors, outperforming SGLang&#39;s same-GPU deterministic mode by up to 2.6x (Family) and 2.0x (XV).
-  Code will be released at https://github.com/Afterglow231/SamePath .</p><p lang="zh-CN">当模型检查点、提示和种子相同时，如果每次运行都生成按位相同的 token 和对数概率，该推理就具有确定性。这对稳定的同策略强化学习、可复现评估和可验证服务很重要。但不确定性来自服务栈的所有层面，包括运行时的调度、投机解码和并行，内核和编译器，以及硬件的指令集和张量核心。只要运行时功能、模型系列、GPU 世代或厂商发生变化，现有的确定性就容易失效。作者为此提出 SamePath，据作者报告，这是首个在 NVIDIA 和 AMD GPU 上对 BF16 检查点做到逐位确定的服务系统。SamePath 在各层强制遵循一个不变条件：无论请求如何批处理、调度和并行，每个输出值都按同样顺序执行同样的运算。Family、Cross 和 XV 三级模式逐步减少所信任的硬件操作，分别覆盖 Hopper 与 Blackwell 家族内的情况、四代 NVIDIA GPU，以及 NVIDIA 与 AMD 之间的情况。在八类 GPU 和四个模型上，SamePath 在 GPU 家族内保留默认非确定性路径 60% 至 81% 的吞吐，在跨厂商时最高保留 55%。相对于 SGLang 的同 GPU 确定性模式，Family 和 XV 模式分别最高快 2.6 倍和 2.0 倍。作者注明将发布代码。</p></div><details class="paper-index"><summary>原文章节</summary><ul><li><a href="https://arxiv.org/html/2612.11575v1#S1" rel="noreferrer">1 Introduction</a></li><li><a href="https://arxiv.org/html/2612.11575v1#S2" rel="noreferrer">2 Background and Motivation</a></li><li><a href="https://arxiv.org/html/2612.11575v1#S3" rel="noreferrer">3 System Overview</a></li><li><a href="https://arxiv.org/html/2612.11575v1#S4" rel="noreferrer">4 Runtime-Agnostic Serving</a></li><li><a href="https://arxiv.org/html/2612.11575v1#S5" rel="noreferrer">5 Hardware-Agnostic Arithmetic</a></li><li><a href="https://arxiv.org/html/2612.11575v1#S6" rel="noreferrer">6 Evaluation</a></li><li><a href="https://arxiv.org/html/2612.11575v1#S7" rel="noreferrer">7 Discussion and Limitations</a></li><li><a href="https://arxiv.org/html/2612.11575v1#S8" rel="noreferrer">8 Related Work</a></li><li><a href="https://arxiv.org/html/2612.11575v1#S9" rel="noreferrer">9 Conclusion</a></li></ul></details></section><section class="entry-section paper-resources"><h3 id="section-2e3139d9ab98b42d64d6377454e0af2f0f34ccbf321582d530803ed0f89e9fc6-sources">相关资料</h3><ul><li><a href="https://arxiv.org/abs/2612.11575v1" rel="noreferrer">arXiv · SamePath 让 BF16 推理跨 NVIDIA 与 AMD 保持逐位一致</a></li><li><a href="https://arxiv.org/html/2612.11575v1" rel="noreferrer">SamePath 原文和实验</a></li><li><a href="https://hanchengye.com/" rel="noreferrer">Hancheng Ye 的论文列表与 KVCOMM 署名</a></li></ul></section></div></div></article><footer class="reader-footer"><a href="/ai-infra-news/stats/">访问统计</a></footer></main><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6711f3709df14c019c91b31da33f47c3","spa":false}'></script></body></html>
+  Code will be released at https://github.com/Afterglow231/SamePath .</p><p lang="zh-CN">当模型检查点、提示和种子相同时，如果每次运行都生成按位相同的 token 和对数概率，该推理就具有确定性。这对稳定的同策略强化学习、可复现评估和可验证服务很重要。但不确定性来自服务栈的所有层面，包括运行时的调度、投机解码和并行，内核和编译器，以及硬件的指令集和张量核心。只要运行时功能、模型系列、GPU 世代或厂商发生变化，现有的确定性就容易失效。作者为此提出 SamePath，据作者报告，这是首个在 NVIDIA 和 AMD GPU 上对 BF16 检查点做到逐位确定的服务系统。SamePath 在各层强制遵循一个不变条件：无论请求如何批处理、调度和并行，每个输出值都按同样顺序执行同样的运算。Family、Cross 和 XV 三级模式逐步减少所信任的硬件操作，分别覆盖 Hopper 与 Blackwell 家族内的情况、四代 NVIDIA GPU，以及 NVIDIA 与 AMD 之间的情况。在八类 GPU 和四个模型上，SamePath 在 GPU 家族内保留默认非确定性路径 60% 至 81% 的吞吐，在跨厂商时最高保留 55%。相对于 SGLang 的同 GPU 确定性模式，Family 和 XV 模式分别最高快 2.6 倍和 2.0 倍。作者注明将发布代码。</p></div></section><section class="entry-section paper-resources"><h3 id="section-2e3139d9ab98b42d64d6377454e0af2f0f34ccbf321582d530803ed0f89e9fc6-sources">相关资料</h3><ul><li><a href="https://arxiv.org/abs/2612.11575v1" rel="noreferrer">arXiv · SamePath 让 BF16 推理跨 NVIDIA 与 AMD 保持逐位一致</a></li><li><a href="https://arxiv.org/html/2612.11575v1" rel="noreferrer">SamePath 原文和实验</a></li><li><a href="https://hanchengye.com/" rel="noreferrer">Hancheng Ye 的论文列表与 KVCOMM 署名</a></li></ul></section></div></div></article><footer class="reader-footer"><a href="/ai-infra-news/stats/">访问统计</a></footer></main><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6711f3709df14c019c91b31da33f47c3","spa":false}'></script></body></html>

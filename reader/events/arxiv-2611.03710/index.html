@@ -285,8 +285,8 @@ summary { cursor: pointer; color: var(--accent); }
   }
   .settings-form .paper-terms { align-self: stretch; }
   .settings-form .paper-terms:placeholder-shown { min-block-size: calc(2lh + 2px); }
-  .settings-form :is(.tracking-note, .setup-input-field > textarea[rows="2"]):placeholder-shown { block-size: calc(2lh + 18px); }
-  .setup-input-field > textarea[rows="3"]:placeholder-shown { block-size: calc(3lh + 18px); }
+  .settings-form .tracking-note:placeholder-shown { block-size: calc(2lh + 18px); }
+  .settings-form .setup-input-field > textarea { min-block-size: calc(1lh + 18px); }
 }
 .watch-form-organization [data-watch-author] { display: none; }
 @media (max-width: 619px) {
@@ -319,15 +319,19 @@ summary { cursor: pointer; color: var(--accent); }
 .setup-status:empty { display: none; }
 .setup-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 6px 16px; }
 .setup-options:empty { display: none; }
+.setup-keyword-group { grid-column: 1 / -1; min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.setup-keyword-group + .setup-keyword-group { margin-block-start: 6px; }
+.setup-keyword-group legend { max-inline-size: 100%; padding: 0; margin-block-end: 4px; font-weight: 650; overflow-wrap: anywhere; }
+.setup-keyword-choices { display: grid; gap: 4px; }
 .setup-option { align-items: flex-start; min-width: 0; padding-block: 3px; overflow-wrap: anywhere; }
 .setup-option input { flex: 0 0 auto; margin-top: 3px; }
 .setup-option small, .setup-paper-list small { display: block; color: var(--muted); line-height: 1.5; }
 .setup-option-evidence { margin-inline-start: 25px; overflow-wrap: anywhere; }
-.setup-option-evidence small, .setup-discovery-coverage small { display: block; color: var(--muted); }
-.setup-discovery-coverage { display: grid; gap: 6px; margin: 0; padding-inline-start: 18px; font-size: 14px; }
+.setup-option-evidence small { display: block; color: var(--muted); }
 .setup-evidence p + p { margin-top: 6px; }
-.setup-paper-list { margin: 10px 0; padding-inline-start: 18px; }
-.setup-paper-list li + li { margin-top: 5px; }
+.setup-paper-heading { margin: 8px 0 0; font-size: 14px; }
+.setup-paper-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; overflow-wrap: anywhere; }
+.setup-paper-list small { padding-inline-start: 0; }
 .model-form > * + * { border-top: 0; }
 .model-form [hidden] { display: none; }
 .model-key-field { display: grid; gap: 4px; min-width: 0; }
@@ -588,8 +592,8 @@ body:has(.agent-launch) main { padding-block-end: 88px; }
 .paper-credits { display: grid; gap: 4px; max-inline-size: 75ch; color: var(--muted); line-height: 1.55; }
 .feed-credits.paper-credits { max-inline-size: none; }
 .paper-credits > div { display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: 8px; align-items: baseline; }
-.paper-credits dt, .paper-byline dt { color: var(--ink); font-weight: 650; }
-.paper-credits dd, .paper-byline dd { margin: 0; overflow-wrap: anywhere; }
+.paper-credits dt { color: var(--ink); font-weight: 650; }
+.paper-credits dd { margin: 0; overflow-wrap: anywhere; }
 .paper-credit-name { color: var(--ink); font-weight: 650; }
 .paper-credit-award, .paper-credit-institution {
   border-radius: 3px;
@@ -675,7 +679,7 @@ a.label-text:hover { background: var(--active); text-decoration: underline; }
   margin-block: 8px 12px; padding: 9px 12px;
   font-size: 14px; background: var(--subtle); border-radius: var(--radius);
 }
-.paper-attribution > :is(.detail-credits, .paper-byline, p) { margin: 0; }
+.paper-attribution > :is(.detail-credits, p) { margin: 0; }
 .paper-attribution > * + * { margin-block-start: 6px; }
 .paper-meta, .paper-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .paper-meta > :is(p, .entry-labels) { margin: 0; }
@@ -716,7 +720,7 @@ a.label-text:hover { background: var(--active); text-decoration: underline; }
 .section-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .section-actions button, .drawer-heading button { min-height: 34px; font-size: 13px; }
 .section-text, .entry-section > p { max-width: 75ch; }
-.paper-revision :is(.section-text, .entry-section > p, .detail-credits, .paper-byline) { max-inline-size: none; }
+.paper-revision :is(.section-text, .entry-section > p, .detail-credits) { max-inline-size: none; }
 .section-text p, .entry-section > p, .comment p, .comment blockquote { white-space: pre-line; overflow-wrap: anywhere; }
 .section-text p, .entry-section > p { margin: 8px 0; }
 .section-text p + p { margin-top: 12px; }
@@ -725,11 +729,6 @@ a.label-text:hover { background: var(--active); text-decoration: underline; }
 .abstract-pair p { margin: 0; overflow-wrap: anywhere; }
 .abstract-pair p[lang="zh-CN"] { margin-block-start: 5px; color: var(--muted); }
 .section-text .katex-display, .feed-text .katex-display { overflow-x: auto; padding-block: 4px; white-space: normal; }
-.paper-byline { max-inline-size: 75ch; margin: 0 0 16px; font-size: 14px; }
-.paper-byline dl { display: grid; gap: 8px; margin-block: 8px; }
-.paper-byline dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; }
-.paper-byline dt { overflow-wrap: anywhere; }
-.paper-index { margin-top: 8px; font-size: 14px; }
 .section-editor, .comments form { display: grid; gap: 8px; margin: 8px 0; }
 .section-editor textarea, .comments textarea { width: 100%; resize: vertical; }
 .section-editor .math-hint { margin: 0; font-size: 13px; }
@@ -800,4 +799,4 @@ a.label-text:hover { background: var(--active); text-decoration: underline; }
 }
 </style><script src="/ai-infra-news/app.js" defer></script></head><body><header class="masthead"><nav class="site-nav" aria-label="主导航"><strong class="site-brand"><span class="site-mark" aria-hidden="true"></span>AI Infra</strong><a href="/ai-infra-news/inbox/">当日资讯</a><a href="/ai-infra-news/history/">历史资讯</a><a href="/ai-infra-news/archive/">已归档</a></nav></header><main class="detail-page"><div class="page-title"><h1>te-comp 用 MLIR 为微控制器生成独立 C 推理代码</h1><div class="paper-actions"><a href="https://papers.cool/arxiv/2611.03710" rel="noreferrer">Kimi 预读</a></div></div><div class="paper-meta"><p class="muted">日报收录 2026-12-02</p></div><article class="card revision paper-revision"><header class="revision-header"><div class="revision-meta"><h2>论文简报</h2></div></header><div class="revision-layout has-outline"><nav class="entry-outline" aria-label="本版本章节"><details open><summary>论文评读</summary><ul><li><a href="#section-f5d1d1abfd886c49a37ae6a0ead566303058f04a113cdeb076319f19242c6a2d-digest">研究速览</a></li></ul></details><details open><summary>资料与核验</summary><ul><li><a href="#section-f5d1d1abfd886c49a37ae6a0ead566303058f04a113cdeb076319f19242c6a2d-original">原文摘要</a></li><li><a href="#section-f5d1d1abfd886c49a37ae6a0ead566303058f04a113cdeb076319f19242c6a2d-sources">相关资料</a></li></ul></details></nav><div class="revision-content"><section class="paper-takeaway"><div class="section-heading"><h3>阅读重点</h3></div><p>把计算内核、内存布局和 RTOS 接口一起生成。</p></section><dl class="paper-credits detail-credits"><div><dt>作者</dt><dd><strong class="paper-credit-name">Van Chan Ngo</strong> <span class="paper-credit-note">（<a href="https://doi.org/10.1145/3192366.3192394" rel="noreferrer">第一作者 · Bounded expectations: resource analysis for probabilistic programs</a>）</span></dd></div><div><dt>机构</dt><dd>TeComp AI</dd></div></dl><section class="entry-section" data-section="digest"><div class="section-heading"><h3 id="section-f5d1d1abfd886c49a37ae6a0ead566303058f04a113cdeb076319f19242c6a2d-digest">研究速览</h3></div><div class="section-text"><p>te-comp 将 TFLite 或 safetensors 模型编译为专用于该模型的 C 源码，包含内核、权重数组、内存布局和 RTOS 接口。作者报告，10 个 MCUNet CNN 基准相对 TinyEngine 平均少用 38% SRAM 和 15% Flash。另在 160 MHz Cortex-M7 上用权重量化、低精度 KV 缓存和词表裁剪运行 830 万参数 GPT-Neo，约 1 token/s。两组实验衡量的工作负载不同。</p></div></section><section class="entry-section paper-abstract"><h3 id="section-f5d1d1abfd886c49a37ae6a0ead566303058f04a113cdeb076319f19242c6a2d-original">原文摘要</h3><p lang="en"><strong>te-comp: A Complete MLIR Compiler Generating Self-Contained C Inference Engines for MCUs</strong></p><div class="section-text" lang="en"><p>Deploying deep learning on microcontrollers (MCUs) requires fitting both the model weights and runtime activations within tens to hundreds of kilobytes of SRAM and Flash. Existing approaches either use an interpreter with a pre-written kernel library or combine a Python code generator with hand-written C kernels. This incurs dispatch overhead and requires framework dependencies. None produces self-contained, dependency-free C code specialized to a given model.
   In this paper, we present te-comp, the first complete MLIR-based compiler that takes a standard model in .tflite or .safetensors format and emits all C source files needed for deployment: the inference engine (kernels, weight arrays, memory layout) and the RTOS integration layer with zero runtime dependencies.
-  On 10 MCUNet CNN benchmarks, te-comp outperforms MCUNet TinyEngine by using 38% less SRAM (up to 5.9$\times$) and 15% less Flash, while generating complete C code rather than linking a pre-written kernel library. To demonstrate, we use te-comp to compile an 8.3M-parameter GPT-Neo transformer (TinyStories-v2) and deploy it on a single-core Cortex-M7 at 160MHz. The full firmware uses 249KB of 512KB SRAM and 3.62MB of 4MB Flash and achieves approximately 1 token/s interactive text generation via Q4_0 weight quantization, a stateful int4 KV cache, and vocabulary pruning -- a capability no existing MCU inference framework supports.</p></div><h4>中文译文</h4><div class="section-text" lang="zh-CN"><p>在微控制器（MCU）上部署深度学习，需要把模型权重和运行时激活都容纳在容量为数十至数百 KB 的 SRAM 和 Flash 中。现有方法要么使用配有预编写内核库的解释器，要么将 Python 代码生成器与手写 C 内核结合使用。这会产生调度开销，并引入对框架的依赖。现有方法都无法针对给定模型生成自包含、无依赖的专用 C 代码。</p><p>本文提出 te-comp，这是首个基于 MLIR 的完整编译器。它以 .tflite 或 .safetensors 格式的标准模型为输入，生成部署所需的全部 C 源文件，包括推理引擎（内核、权重数组和内存布局）以及 RTOS 集成层，且没有运行时依赖。</p><p>在 10 个 MCUNet CNN 基准上，te-comp 的 SRAM 用量比 MCUNet TinyEngine 少 38%（最佳情况下，TinyEngine 的用量是它的 5.9 倍），Flash 用量少 15%。同时，te-comp 生成完整的 C 代码，无需链接预编写的内核库。作为演示，我们用 te-comp 编译了一个拥有 830 万参数的 GPT-Neo Transformer（TinyStories-v2），并将它部署在主频为 160 MHz 的单核 Cortex-M7 上。整套固件使用 512 KB SRAM 中的 249 KB，以及 4 MB Flash 中的 3.62 MB。借助 Q4_0 权重量化、有状态的 int4 KV 缓存和词表裁剪，它实现了约 1 token/s 的交互式文本生成。现有 MCU 推理框架均不支持这一能力。</p></div><details class="paper-index"><summary>原文章节</summary><ul><li><a href="https://arxiv.org/html/2611.03710v1#S1" rel="noreferrer">1 Introduction</a></li><li><a href="https://arxiv.org/html/2611.03710v1#S2" rel="noreferrer">2 Background</a></li><li><a href="https://arxiv.org/html/2611.03710v1#S3" rel="noreferrer">3 Compiler Design</a></li><li><a href="https://arxiv.org/html/2611.03710v1#S4" rel="noreferrer">4 Optimization Passes</a></li><li><a href="https://arxiv.org/html/2611.03710v1#S5" rel="noreferrer">5 Code Generation</a></li><li><a href="https://arxiv.org/html/2611.03710v1#S6" rel="noreferrer">6 Evaluation</a></li><li><a href="https://arxiv.org/html/2611.03710v1#S7" rel="noreferrer">7 Related Work</a></li><li><a href="https://arxiv.org/html/2611.03710v1#S8" rel="noreferrer">8 Conclusion</a></li></ul></details></section><section class="entry-section paper-resources"><h3 id="section-f5d1d1abfd886c49a37ae6a0ead566303058f04a113cdeb076319f19242c6a2d-sources">相关资料</h3><ul><li><a href="https://arxiv.org/abs/2611.03710v1" rel="noreferrer">arXiv · te-comp 用 MLIR 为微控制器生成独立 C 推理代码</a></li></ul></section></div></div></article><footer class="reader-footer"><a href="/ai-infra-news/stats/">访问统计</a></footer></main><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6711f3709df14c019c91b31da33f47c3","spa":false}'></script></body></html>
+  On 10 MCUNet CNN benchmarks, te-comp outperforms MCUNet TinyEngine by using 38% less SRAM (up to 5.9$\times$) and 15% less Flash, while generating complete C code rather than linking a pre-written kernel library. To demonstrate, we use te-comp to compile an 8.3M-parameter GPT-Neo transformer (TinyStories-v2) and deploy it on a single-core Cortex-M7 at 160MHz. The full firmware uses 249KB of 512KB SRAM and 3.62MB of 4MB Flash and achieves approximately 1 token/s interactive text generation via Q4_0 weight quantization, a stateful int4 KV cache, and vocabulary pruning -- a capability no existing MCU inference framework supports.</p></div><h4>中文译文</h4><div class="section-text" lang="zh-CN"><p>在微控制器（MCU）上部署深度学习，需要把模型权重和运行时激活都容纳在容量为数十至数百 KB 的 SRAM 和 Flash 中。现有方法要么使用配有预编写内核库的解释器，要么将 Python 代码生成器与手写 C 内核结合使用。这会产生调度开销，并引入对框架的依赖。现有方法都无法针对给定模型生成自包含、无依赖的专用 C 代码。</p><p>本文提出 te-comp，这是首个基于 MLIR 的完整编译器。它以 .tflite 或 .safetensors 格式的标准模型为输入，生成部署所需的全部 C 源文件，包括推理引擎（内核、权重数组和内存布局）以及 RTOS 集成层，且没有运行时依赖。</p><p>在 10 个 MCUNet CNN 基准上，te-comp 的 SRAM 用量比 MCUNet TinyEngine 少 38%（最佳情况下，TinyEngine 的用量是它的 5.9 倍），Flash 用量少 15%。同时，te-comp 生成完整的 C 代码，无需链接预编写的内核库。作为演示，我们用 te-comp 编译了一个拥有 830 万参数的 GPT-Neo Transformer（TinyStories-v2），并将它部署在主频为 160 MHz 的单核 Cortex-M7 上。整套固件使用 512 KB SRAM 中的 249 KB，以及 4 MB Flash 中的 3.62 MB。借助 Q4_0 权重量化、有状态的 int4 KV 缓存和词表裁剪，它实现了约 1 token/s 的交互式文本生成。现有 MCU 推理框架均不支持这一能力。</p></div></section><section class="entry-section paper-resources"><h3 id="section-f5d1d1abfd886c49a37ae6a0ead566303058f04a113cdeb076319f19242c6a2d-sources">相关资料</h3><ul><li><a href="https://arxiv.org/abs/2611.03710v1" rel="noreferrer">arXiv · te-comp 用 MLIR 为微控制器生成独立 C 推理代码</a></li></ul></section></div></div></article><footer class="reader-footer"><a href="/ai-infra-news/stats/">访问统计</a></footer></main><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6711f3709df14c019c91b31da33f47c3","spa":false}'></script></body></html>
