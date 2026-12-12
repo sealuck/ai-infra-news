@@ -140,8 +140,6 @@ async function showPage() {
     }
     if (reset) results.replaceChildren();
     results.append(...added);
-    const count = column.querySelector('[data-current-visible]');
-    if (count) count.textContent = String(matches.records.length);
     if (reset && !added.length) {
       const empty = document.createElement('p');
       empty.className = 'card';

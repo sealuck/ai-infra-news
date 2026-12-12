@@ -125,12 +125,6 @@ summary { cursor: pointer; color: var(--accent); }
 
 .edition-date { margin-inline-start: auto; color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .edition-date time { margin-inline-start: 4px; font-weight: 550; }
-.list-summary {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 10px;
-  color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums;
-}
-.list-summary .edition-date { margin-inline-start: 0; color: var(--ink); }
-.list-summary .filter-checkbox { margin-inline-start: auto; cursor: pointer; }
 .listing-layout { --sidebar-inset: 16px; display: grid; gap: 16px 24px; align-items: start; }
 .filter-sidebar, .listing-column { min-width: 0; }
 .filters, .settings-tabs { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 14px; }
@@ -628,6 +622,23 @@ body:has(.agent-launch) main { padding-block-end: 88px; }
 .feed-background h3 { margin: 0; color: var(--ink); }
 .feed-background p { margin-block: 4px; }
 .feed-background + .feed-work { margin-top: 16px; }
+.feed-figure { margin: 14px 0 10px; }
+.figure-preview {
+  display: block; width: fit-content; max-width: 100%; cursor: zoom-in;
+  border: 1px solid var(--line); border-radius: 7px; overflow: hidden;
+}
+.figure-preview:hover { border-color: var(--control); }
+.figure-preview img { display: block; width: auto; max-width: 100%; height: auto; max-height: 320px; object-fit: contain; object-position: left center; }
+.feed-figure figcaption { margin-top: 4px; color: var(--muted); font-size: 12px; }
+.feed-figure figcaption a { color: inherit; text-underline-offset: 2px; }
+.figure-viewer {
+  padding: 12px; max-width: 96vw; max-height: 96dvh; border: 0; border-radius: 9px;
+  color: var(--ink); background: var(--surface);
+}
+.figure-viewer::backdrop { background: rgb(20 20 24 / 66%); }
+.figure-viewer img { display: block; max-width: 100%; width: auto; height: auto; max-height: calc(96dvh - 84px); object-fit: contain; cursor: zoom-out; }
+.figure-viewer > div { display: flex; align-items: center; justify-content: end; gap: 18px; margin-top: 10px; font-size: 14px; }
+.figure-viewer button { min-height: 34px; }
 .feed-work > :first-child { margin-block-start: 0; }
 .feed-footer { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; }
 .feed-footer .entry-labels { margin: 0 0 0 auto; }

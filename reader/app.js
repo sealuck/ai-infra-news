@@ -3,7 +3,40 @@
         function mountPage() {
           pageLifetime?.abort();
           const signal = (pageLifetime = new AbortController()).signal;
-          const onPage = (target, type, handler) => target.addEventListener(type, handler, { signal });
+          const onPage = (target, type, handler, options) => target.addEventListener(type, handler, { ...options, signal });
+onPage(document, 'click', event => {
+  const link = event.target.closest?.('.figure-preview');
+  if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const modal = document.createElement('dialog');
+  modal.className = 'figure-viewer';
+  modal.setAttribute('aria-label', link.getAttribute('aria-label'));
+  const image = link.querySelector('img').cloneNode();
+  image.loading = 'eager';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.textContent = '关闭';
+  const full = document.createElement('a');
+  full.href = link.href;
+  full.target = '_blank';
+  full.rel = 'noreferrer';
+  full.textContent = '查看原图';
+  const tools = document.createElement('div');
+  tools.append(full, close);
+  modal.append(image, tools);
+  modal.addEventListener('click', e => { if (e.target !== full) modal.close(); });
+  modal.addEventListener('close', () => modal.remove(), { once: true });
+  document.querySelector('main').append(modal);
+  modal.showModal();
+});
+function hideBrokenFigure(img) {
+  if (img?.matches?.('.figure-preview img')) img.closest('.feed-figure').hidden = true;
+}
+onPage(document, 'error', event => hideBrokenFigure(event.target), { capture: true });
+for (const img of document.querySelectorAll('.figure-preview img')) {
+  if (img.complete && !img.naturalWidth) hideBrokenFigure(img);
+}
+
 const reviewMessages = {
   archive: '已归档', restore: '已取消归档', delete: '已删除',
 };
@@ -141,13 +174,6 @@ for (const form of document.querySelectorAll('form[data-review]')) {
         return;
       }
       const remaining = results?.querySelectorAll('[data-review-row]').length;
-      if (saved && results) {
-        const column = results.closest('.listing-column');
-        const visible = column.querySelector('[data-current-visible]');
-        const total = column.querySelector('[data-history-total]');
-        if (visible) visible.textContent = String(remaining);
-        if (total) total.textContent = String(Math.max(0, Number(total.textContent) - saved));
-      }
       if (results && remaining === 0) {
         const empty = document.createElement('p');
         empty.className = 'card';
@@ -172,8 +198,6 @@ for (const form of document.querySelectorAll('form[data-review]')) {
   });
 }
 
-const interestFilter = document.querySelector('input[name="currentInterestsOnly"]');
-interestFilter?.addEventListener('change', () => interestFilter.form.requestSubmit());
 const historyNext = document.querySelector('[data-history-next]');
 if (historyNext) {
   const results = document.querySelector('[data-review-results]');
@@ -191,9 +215,7 @@ if (historyNext) {
       url.pathname = '/api/history/page';
       const response = await fetch(url);
       if (!response.ok) throw new Error();
-      const { html, next, total } = await response.json();
-      const count = results.closest('.listing-column').querySelector('[data-history-total]');
-      if (count) count.textContent = String(total);
+      const { html, next } = await response.json();
       const template = document.createElement('template');
       template.innerHTML = html;
       const existing = new Set([...results.querySelectorAll('[data-review-row]')].map(row => row.id));

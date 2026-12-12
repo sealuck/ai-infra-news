@@ -125,12 +125,6 @@ summary { cursor: pointer; color: var(--accent); }
 
 .edition-date { margin-inline-start: auto; color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .edition-date time { margin-inline-start: 4px; font-weight: 550; }
-.list-summary {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 10px;
-  color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums;
-}
-.list-summary .edition-date { margin-inline-start: 0; color: var(--ink); }
-.list-summary .filter-checkbox { margin-inline-start: auto; cursor: pointer; }
 .listing-layout { --sidebar-inset: 16px; display: grid; gap: 16px 24px; align-items: start; }
 .filter-sidebar, .listing-column { min-width: 0; }
 .filters, .settings-tabs { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 14px; }
@@ -628,6 +622,23 @@ body:has(.agent-launch) main { padding-block-end: 88px; }
 .feed-background h3 { margin: 0; color: var(--ink); }
 .feed-background p { margin-block: 4px; }
 .feed-background + .feed-work { margin-top: 16px; }
+.feed-figure { margin: 14px 0 10px; }
+.figure-preview {
+  display: block; width: fit-content; max-width: 100%; cursor: zoom-in;
+  border: 1px solid var(--line); border-radius: 7px; overflow: hidden;
+}
+.figure-preview:hover { border-color: var(--control); }
+.figure-preview img { display: block; width: auto; max-width: 100%; height: auto; max-height: 320px; object-fit: contain; object-position: left center; }
+.feed-figure figcaption { margin-top: 4px; color: var(--muted); font-size: 12px; }
+.feed-figure figcaption a { color: inherit; text-underline-offset: 2px; }
+.figure-viewer {
+  padding: 12px; max-width: 96vw; max-height: 96dvh; border: 0; border-radius: 9px;
+  color: var(--ink); background: var(--surface);
+}
+.figure-viewer::backdrop { background: rgb(20 20 24 / 66%); }
+.figure-viewer img { display: block; max-width: 100%; width: auto; height: auto; max-height: calc(96dvh - 84px); object-fit: contain; cursor: zoom-out; }
+.figure-viewer > div { display: flex; align-items: center; justify-content: end; gap: 18px; margin-top: 10px; font-size: 14px; }
+.figure-viewer button { min-height: 34px; }
 .feed-work > :first-child { margin-block-start: 0; }
 .feed-footer { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; }
 .feed-footer .entry-labels { margin: 0 0 0 auto; }
@@ -825,4 +836,4 @@ a.label-text:hover { background: var(--active); text-decoration: underline; }
   .site-nav a { flex: 1; padding-inline: 4px; }
   .filter-primary { grid-template-columns: minmax(0, 1fr) minmax(92px, .45fr); }
 }
-</style><script src="/ai-infra-news/app.js" defer></script></head><body><header class="masthead"><nav class="site-nav" aria-label="主导航"><strong class="site-brand"><span class="site-mark" aria-hidden="true"></span>AI Infra</strong><a href="/ai-infra-news/inbox/">当日资讯</a><a href="/ai-infra-news/history/">历史资讯</a><a href="/ai-infra-news/archive/">已归档</a></nav></header><main><h1>访问统计</h1><div class="traffic-dashboard" data-analytics-url="https://ai-infra-reader-analytics.sealuck-ai-infra.workers.dev/stats.json" data-analytics-updated-at="2026-12-12T05:45:51.087Z"><p class="traffic-meta">最近 7 天 · 北京时间 · 更新于 12月12日 13:45</p><dl class="traffic-totals"><div><dt>访问次数</dt><dd>32</dd></div><div><dt>页面浏览量</dt><dd>196</dd></div></dl><div class="traffic-sections"><section aria-labelledby="traffic-daily"><h2 id="traffic-daily">每日访问</h2><table class="traffic-table" aria-labelledby="traffic-daily"><thead><tr><th scope="col">日期</th><th scope="col">访问</th><th scope="col">浏览量</th></tr></thead><tbody><tr><th scope="row"><time datetime="2026-12-12">2026-12-12</time></th><td>0</td><td>0</td></tr><tr><th scope="row"><time datetime="2026-12-11">2026-12-11</time></th><td>3</td><td>17</td></tr><tr><th scope="row"><time datetime="2026-12-10">2026-12-10</time></th><td>3</td><td>11</td></tr><tr><th scope="row"><time datetime="2026-12-09">2026-12-09</time></th><td>2</td><td>12</td></tr><tr><th scope="row"><time datetime="2026-12-08">2026-12-08</time></th><td>16</td><td>60</td></tr><tr><th scope="row"><time datetime="2026-12-07">2026-12-07</time></th><td>7</td><td>92</td></tr><tr><th scope="row"><time datetime="2026-12-06">2026-12-06</time></th><td>1</td><td>4</td></tr></tbody></table></section><section aria-labelledby="traffic-papers"><h2 id="traffic-papers">热门论文</h2><ol class="traffic-ranking"><li><a href="/ai-infra-news/events/arxiv-2612.09625/">AscendLLM 用长程开发轨迹训练昇腾算子模型</a><span aria-label="浏览量">5</span></li><li><a href="/ai-infra-news/events/arxiv-2607.17422/">LATTICE 用内存约束联合优化 NPU 调度和流水线</a><span aria-label="浏览量">1</span></li><li><a href="/ai-infra-news/events/arxiv-2612.09449/">用 Lean 验证整数除法化简规则并检查编译器实现</a><span aria-label="浏览量">1</span></li><li><a href="/ai-infra-news/events/arxiv-2612.13627/">Blaze 用同一套分块表示把循环编译到六类后端</a><span aria-label="浏览量">1</span></li><li><a href="/ai-infra-news/events/arxiv-2612.16421/">Alloy 用经过执行验证的硬件原语帮助 Agent 生成算子</a><span aria-label="浏览量">1</span></li></ol><p class="traffic-empty" data-traffic-no-papers hidden>这段时间暂无论文浏览记录。</p></section></div></div><script type="module" src="/ai-infra-news/analytics-client.js"></script></main><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6711f3709df14c019c91b31da33f47c3","spa":false}'></script></body></html>
+</style><script src="/ai-infra-news/app.js" defer></script></head><body><header class="masthead"><nav class="site-nav" aria-label="主导航"><strong class="site-brand"><span class="site-mark" aria-hidden="true"></span>AI Infra</strong><a href="/ai-infra-news/inbox/">当日资讯</a><a href="/ai-infra-news/history/">历史资讯</a><a href="/ai-infra-news/archive/">已归档</a></nav></header><main><h1>访问统计</h1><div class="traffic-dashboard" data-analytics-url="https://ai-infra-reader-analytics.sealuck-ai-infra.workers.dev/stats.json" data-analytics-updated-at="2026-12-12T06:50:50.992Z"><p class="traffic-meta">最近 7 天 · 北京时间 · 更新于 12月12日 14:50</p><dl class="traffic-totals"><div><dt>访问次数</dt><dd>32</dd></div><div><dt>页面浏览量</dt><dd>196</dd></div></dl><div class="traffic-sections"><section aria-labelledby="traffic-daily"><h2 id="traffic-daily">每日访问</h2><table class="traffic-table" aria-labelledby="traffic-daily"><thead><tr><th scope="col">日期</th><th scope="col">访问</th><th scope="col">浏览量</th></tr></thead><tbody><tr><th scope="row"><time datetime="2026-12-12">2026-12-12</time></th><td>0</td><td>0</td></tr><tr><th scope="row"><time datetime="2026-12-11">2026-12-11</time></th><td>3</td><td>17</td></tr><tr><th scope="row"><time datetime="2026-12-10">2026-12-10</time></th><td>3</td><td>11</td></tr><tr><th scope="row"><time datetime="2026-12-09">2026-12-09</time></th><td>2</td><td>12</td></tr><tr><th scope="row"><time datetime="2026-12-08">2026-12-08</time></th><td>16</td><td>60</td></tr><tr><th scope="row"><time datetime="2026-12-07">2026-12-07</time></th><td>7</td><td>92</td></tr><tr><th scope="row"><time datetime="2026-12-06">2026-12-06</time></th><td>1</td><td>4</td></tr></tbody></table></section><section aria-labelledby="traffic-papers"><h2 id="traffic-papers">热门论文</h2><ol class="traffic-ranking"><li><a href="/ai-infra-news/events/arxiv-2612.09625/">AscendLLM 用长程开发轨迹训练昇腾算子模型</a><span aria-label="浏览量">5</span></li><li><a href="/ai-infra-news/events/arxiv-2607.17422/">LATTICE 用内存约束联合优化 NPU 调度和流水线</a><span aria-label="浏览量">1</span></li><li><a href="/ai-infra-news/events/arxiv-2612.09449/">用 Lean 验证整数除法化简规则并检查编译器实现</a><span aria-label="浏览量">1</span></li><li><a href="/ai-infra-news/events/arxiv-2612.13627/">Blaze 用同一套分块表示把循环编译到六类后端</a><span aria-label="浏览量">1</span></li><li><a href="/ai-infra-news/events/arxiv-2612.16421/">Alloy 用经过执行验证的硬件原语帮助 Agent 生成算子</a><span aria-label="浏览量">1</span></li></ol><p class="traffic-empty" data-traffic-no-papers hidden>这段时间暂无论文浏览记录。</p></section></div></div><script type="module" src="/ai-infra-news/analytics-client.js"></script></main><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6711f3709df14c019c91b31da33f47c3","spa":false}'></script></body></html>
