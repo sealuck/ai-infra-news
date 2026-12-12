@@ -7,6 +7,24 @@
 const reviewMessages = {
   archive: '已归档', restore: '已取消归档', delete: '已删除',
 };
+function restoredLinks(status, links) {
+  if (!links.length) return;
+  if (links.length === 1) {
+    links[0].textContent = '查看已恢复条目';
+    status.append(' ', links[0]);
+    return;
+  }
+  const group = document.createElement('details');
+  const heading = document.createElement('summary');
+  heading.textContent = '查看已恢复条目';
+  group.append(heading);
+  for (const link of links) {
+    const row = document.createElement('div');
+    row.append(link);
+    group.append(row);
+  }
+  status.append(group);
+}
 for (const form of document.querySelectorAll('form[data-review]')) {
   const message = form.querySelector('[role=status]');
   const results = form.dataset.review === 'list' ? document.querySelector('[data-review-results]') : null;
@@ -38,6 +56,8 @@ for (const form of document.querySelectorAll('form[data-review]')) {
     if (saving || !event.submitter || event.submitter.disabled) return;
     const controls = [...form.elements];
     const single = event.submitter.hasAttribute('data-single-review') ? event.submitter.closest('[data-review-row]') : null;
+    const moveFocus = single && document.activeElement === event.submitter;
+    const adjacent = moveFocus && (single.nextElementSibling ?? single.previousElementSibling);
     const feedback = single?.querySelector('.single-review-status') ?? message;
     const marked = single
       ? [single.querySelector('input[name=reviewItem]')]
@@ -79,11 +99,19 @@ for (const form of document.querySelectorAll('form[data-review]')) {
       const output = await response.json();
       if (!response.ok) throw new Error(output.error);
       const failed = [];
+      const restored = [];
       let saved = 0;
       for (const [index, item] of output.items.entries()) {
         if (item.ok) {
           saved++;
-          marked[index].closest('[data-review-row]')?.remove();
+          const row = marked[index].closest('[data-review-row]');
+          if (item.restoredUrl) {
+            const link = document.createElement('a');
+            link.href = item.restoredUrl;
+            link.textContent = row?.querySelector('h2')?.textContent || '条目 ' + (index + 1);
+            restored.push(link);
+          }
+          row?.remove();
         } else failed.push(item.error);
       }
       if (saved && form.isConnected && form.dataset.review === 'detail') {
@@ -103,13 +131,23 @@ for (const form of document.querySelectorAll('form[data-review]')) {
         const newRevisions = next.querySelector('.previous-revisions');
         if (oldRevisions?.open && newRevisions) newRevisions.open = true;
         const status = next.querySelector('form[data-review] [role=status]');
-        if (status) status.textContent = reviewMessages[action];
+        if (status) {
+          status.textContent = reviewMessages[action];
+          restoredLinks(status, restored);
+        }
         current.replaceWith(next);
         window.scrollTo(0, scroll);
         mountPage();
         return;
       }
       const remaining = results?.querySelectorAll('[data-review-row]').length;
+      if (saved && results) {
+        const column = results.closest('.listing-column');
+        const visible = column.querySelector('[data-current-visible]');
+        const total = column.querySelector('[data-history-total]');
+        if (visible) visible.textContent = String(remaining);
+        if (total) total.textContent = String(Math.max(0, Number(total.textContent) - saved));
+      }
       if (results && remaining === 0) {
         const empty = document.createElement('p');
         empty.className = 'card';
@@ -117,16 +155,25 @@ for (const form of document.querySelectorAll('form[data-review]')) {
         if (!document.querySelector('[data-history-next]:not([hidden])')) results.replaceChildren(empty);
       }
       message.textContent = [saved ? reviewMessages[action] + ' ' + saved + ' 条。' : '', ...new Set(failed)].filter(Boolean).join(' ');
+      restoredLinks(message, restored);
       if (single && !saved) feedback.textContent = message.textContent;
     } catch (error) { feedback.textContent = error.message || '保存失败'; }
     finally {
       saving = false;
       for (const button of buttons) button.disabled = false;
       syncBatchActions();
+      if (moveFocus && form.isConnected && document.activeElement === document.body) {
+        const target = single.isConnected ? event.submitter : adjacent?.querySelector('[data-single-review]')
+          ?? document.querySelector('[data-history-next]:not([hidden])') ?? message;
+        if (target === message) message.tabIndex = -1;
+        target.focus();
+      }
     }
   });
 }
 
+const interestFilter = document.querySelector('input[name="currentInterestsOnly"]');
+interestFilter?.addEventListener('change', () => interestFilter.form.requestSubmit());
 const historyNext = document.querySelector('[data-history-next]');
 if (historyNext) {
   const results = document.querySelector('[data-review-results]');
@@ -144,7 +191,9 @@ if (historyNext) {
       url.pathname = '/api/history/page';
       const response = await fetch(url);
       if (!response.ok) throw new Error();
-      const { html, next } = await response.json();
+      const { html, next, total } = await response.json();
+      const count = results.closest('.listing-column').querySelector('[data-history-total]');
+      if (count) count.textContent = String(total);
       const template = document.createElement('template');
       template.innerHTML = html;
       const existing = new Set([...results.querySelectorAll('[data-review-row]')].map(row => row.id));
@@ -221,6 +270,7 @@ function addTrackingTags(input, value) {
     }
   };
   if (!input.form.elements.namedItem('version')) {
+    input.form.dataset.unsaved = '';
     for (const { name, label } of additions) appendTrackingTag(input, name, label, false);
     finish();
     input.focus({ preventScroll: true });
@@ -251,6 +301,7 @@ function removeTrackingTag(button) {
   const chip = button.closest('.label-chip-group');
   const picker = button.closest('[data-tracking-tags]').querySelector('[data-tracking-tag-add] > summary');
   if (!chip.hasAttribute('data-persisted-tracking-tag')) {
+    button.form.dataset.unsaved = '';
     chip.remove();
     picker.focus({ preventScroll: true });
     return;
@@ -343,6 +394,47 @@ onPage(document, 'submit', event => {
   if (confirmation && !window.confirm(confirmation)) event.preventDefault();
 });
 
+// Keep unsaved controls in this page only. A direction can contain several independent forms.
+function markSettingsDraft(event) {
+  const form = event.target.form;
+  if (form?.matches('[data-settings-save]:not([data-model-settings])')) form.dataset.unsaved = '';
+}
+onPage(document, 'input', markSettingsDraft);
+onPage(document, 'change', markSettingsDraft);
+
+function retainSettingsDrafts(section, replacement, submitted) {
+  const key = form => form.elements.namedItem('id')?.value
+    ? 'edit:' + form.elements.namedItem('id').value
+    : 'add:' + (form.elements.namedItem('directionId')?.value ?? '');
+  const incoming = new Map([...replacement.querySelectorAll('[data-settings-save]')].map(form => [key(form), form]));
+  for (const draft of section.querySelectorAll('[data-settings-save][data-unsaved]')) {
+    if (draft === submitted) continue;
+    const next = incoming.get(key(draft));
+    const changed = !next || next.elements.namedItem('version')?.value !== draft.elements.namedItem('version')?.value;
+    const original = draft.closest('details');
+    if (next) {
+      const owner = next.closest('details');
+      if (owner && original?.open) owner.open = true;
+      // Retain the original version so an older draft cannot overwrite a concurrent edit.
+      next.replaceWith(draft);
+    } else {
+      const orphan = document.createElement('details');
+      const title = document.createElement('summary');
+      title.textContent = original?.querySelector('summary strong')?.textContent ?? '未保存的输入';
+      orphan.className = 'settings-row';
+      orphan.open = true;
+      for (const button of draft.querySelectorAll('button')) button.disabled = true;
+      orphan.append(title, draft);
+      replacement.prepend(orphan);
+    }
+    const status = draft.querySelector('[data-settings-status]');
+    if (status) {
+      status.toggleAttribute('data-error', changed);
+      status.textContent = changed ? '此项已更新或移除。你的输入已保留，请先复制再刷新。' : '尚未保存';
+    }
+  }
+}
+
 onPage(document, 'submit', async event => {
   const form = event.target;
   if (event.defaultPrevented || !form.matches('[data-settings-save]')) return;
@@ -350,14 +442,14 @@ onPage(document, 'submit', async event => {
   const section = form.closest('.listing-column');
   if (section.dataset.saving) return;
   const button = event.submitter;
-  const row = form.closest('details, .settings-candidate');
+  const row = form.closest('.settings-row, .settings-candidate') ?? form.closest('details');
   const restoreFocus = document.activeElement === button;
   const data = new URLSearchParams(button ? new FormData(form, button) : new FormData(form));
   const status = form.querySelector('[data-settings-status]') ?? form.appendChild(document.createElement('span'));
   status.classList.add('repository-save-status');
   status.setAttribute('role', 'status');
   status.removeAttribute('data-error');
-  status.textContent = form.hasAttribute('data-paper-topic') && data.get('action') !== 'remove' ? '正在验证关键词…' : '正在保存…';
+  status.textContent = form.hasAttribute('data-paper-topic') && !['remove', 'disable'].includes(data.get('action')) ? '正在验证关键词…' : '正在保存…';
   section.dataset.saving = '1';
   if (button) button.disabled = true;
   try {
@@ -377,11 +469,14 @@ onPage(document, 'submit', async event => {
     const saved = row?.id ? page.getElementById(row.id) : null;
     if (row?.matches('.settings-row') && saved) saved.open = row.open;
     const focusSaved = restoreFocus && document.activeElement === document.body;
+    const editing = section.querySelector('form[data-unsaved] :focus');
+    retainSettingsDrafts(section, replacement, form);
     if (section.hasAttribute('data-watch-settings') && response.redirected) history.replaceState(history.state, '', response.url);
     section.replaceWith(replacement);
     if (anchor) window.scrollBy(0, document.getElementById(anchor.id).getBoundingClientRect().top - top);
     else window.scrollTo(0, scroll);
     mountPage();
+    if (editing?.isConnected) editing.focus({ preventScroll: true });
     if (focusSaved) {
       const control = saved?.querySelector('button[type=submit]:not(.danger)')
         ?? (anchor ? document.getElementById(anchor.id)?.querySelector('summary, button') : replacement.querySelector('h2'));
@@ -548,6 +643,34 @@ const sharedFilters = document.querySelector('[data-shared-filters]');
 if (sharedFilters) {
   const more = sharedFilters.querySelector('.filter-more');
   const tags = sharedFilters.querySelector('.tag-filter');
+  const toggle = sharedFilters.querySelector('.filter-toggle');
+  const selected = sharedFilters.querySelector('.selected-filters');
+  const sections = sharedFilters.querySelectorAll('.filter-kind, .filter-actions, .tag-filter, .filter-more');
+  toggle.setAttribute('aria-controls', [...sections].map((section, index) => section.id ||= 'filter-section-' + index).join(' '));
+  toggle.hidden = false;
+  toggle.addEventListener('click', () => {
+    toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+    syncListLinks();
+  });
+  function syncCompactFilters(query) {
+    const labels = query.getAll('label');
+    const count = labels.length + ['kind', 'topicId', 'organization', 'author', 'project', 'from', 'through'].filter(key => query.has(key)).length;
+    toggle.textContent = (toggle.getAttribute('aria-expanded') === 'true' ? '收起' : '筛选') + (count ? '（' + count + '）' : '');
+    if (labels.length === selected.childElementCount && labels.every((label, index) => selected.children[index].value === label)) return;
+    selected.replaceChildren(...labels.map(label => {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.value = label;
+      remove.className = 'secondary';
+      remove.setAttribute('aria-label', '取消标签筛选 ' + label);
+      remove.textContent = label + ' ×';
+      remove.addEventListener('click', () => {
+        const input = [...tags.querySelectorAll('input[name="label"]')].find(option => option.value === label);
+        if (input) input.click();
+      });
+      return remove;
+    }));
+  }
   const listPaths = new Set(['/inbox', '/history', '/archive']);
   const links = [...document.querySelectorAll('.site-nav a, [data-filter-destination]')]
     .filter(link => listPaths.has(new URL(link.href).pathname));
@@ -564,6 +687,7 @@ if (sharedFilters) {
     for (const [name, value] of new FormData(sharedFilters)) {
       if (value.trim()) query.append(name, value);
     }
+    syncCompactFilters(query);
     for (const link of links) {
       const url = new URL(link.href);
       url.search = query.toString();
@@ -1248,6 +1372,18 @@ for (const setup of document.querySelectorAll('[data-collection-setup]')) {
     const choices = [...setup.querySelectorAll('.setup-review input[type="checkbox"]')];
     const keyFor = input => input.dataset.setupChoice || input.name + ':' + input.value;
     const keywords = new Map(choices.filter(input => input.name === 'keyword').map(input => [input.value, input]));
+    const summary = setup.querySelector('[data-setup-versions]');
+    const versions = summary && JSON.parse(summary.dataset.setupVersions);
+    function updateSummary() {
+      if (!summary) return;
+      const selected = [...keywords.values()].filter(input => input.checked);
+      const hits = selected.flatMap(input => versions[input.value] ?? []);
+      const added = new Set(hits).size;
+      const repeated = hits.length - added;
+      summary.textContent = !selected.length ? '未选择关键词组'
+        : '已选 ' + selected.length + ' 组，' + (selected.length > 1 ? '合并后' : '') + '新增 ' + added + ' 个论文版本'
+          + (repeated ? '，已去除 ' + repeated + ' 次重复命中' : '');
+    }
     const links = new Map(choices.filter(input => input.dataset.setupKeywords).map(input => [
       input, JSON.parse(input.dataset.setupKeywords).map(term => keywords.get(term)).filter(Boolean)
     ]));
@@ -1263,13 +1399,17 @@ for (const setup of document.querySelectorAll('[data-collection-setup]')) {
     const restore = input => { input.checked = changed.get(keyFor(input)) ?? defaultChoice(input); };
     for (const input of choices) if (!links.has(input)) restore(input);
     for (const input of links.keys()) restore(input);
+    updateSummary();
     onPage(setup, 'change', event => {
       const input = event.target;
       if (!choices.includes(input)) return;
       const key = keyFor(input);
       if (input.checked === defaultChoice(input)) changed.delete(key);
       else changed.set(key, input.checked);
-      if (input.name === 'keyword') for (const recommendation of links.keys()) restore(recommendation);
+      if (input.name === 'keyword') {
+        for (const recommendation of links.keys()) restore(recommendation);
+        updateSummary();
+      }
       try { sessionStorage.setItem(storageKey, JSON.stringify({ id: draftId, choices: [...changed] })); } catch {}
     });
   }
