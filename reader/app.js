@@ -1429,7 +1429,13 @@ for (const setup of document.querySelectorAll('[data-collection-setup]')) {
       if (input.checked === defaultChoice(input)) changed.delete(key);
       else changed.set(key, input.checked);
       if (input.name === 'keyword') {
-        for (const recommendation of links.keys()) restore(recommendation);
+        for (const [recommendation, triggers] of links) {
+          if (!triggers.includes(input)) continue;
+          if (!triggers.some(other => other !== input && other.checked) && recommendation.defaultChecked) {
+            changed.delete(keyFor(recommendation));
+          }
+          restore(recommendation);
+        }
         updateSummary();
       }
       try { sessionStorage.setItem(storageKey, JSON.stringify({ id: draftId, choices: [...changed] })); } catch {}
